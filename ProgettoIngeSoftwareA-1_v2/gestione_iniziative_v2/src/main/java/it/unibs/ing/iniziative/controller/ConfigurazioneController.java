@@ -80,6 +80,18 @@ public class ConfigurazioneController {
     }
 
     /**
+     * Inizializza e fissa automaticamente gli 8 campi base obbligatori stabiliti dalla specifica.
+     * @return true se fissati con successo, false se già impostati in precedenza
+     */
+    public boolean inizializzaCampiBasePredefiniti() {
+        if (dati.getConfigurazioneSistema().isCampiBaseImpostati()) {
+            return false;
+        }
+        dati.getConfigurazioneSistema().inizializzaCampiBasePredefiniti();
+        return dati.getConfigurazioneSistema().isCampiBaseImpostati();
+    }
+
+    /**
      * Restituisce la vista immutabile dei campi base.
      */
     public List<Campo> getCampiBase() {
@@ -118,11 +130,11 @@ public class ConfigurazioneController {
         if (nome == null || nome.trim().isEmpty() || tipo == null) {
             return false;
         }
-        if (haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome)) {
+        if (haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome) || esisteCategoria(nome)) {
             return false;
         }
         Campo nuovo = new Campo(nome, descrizione, obbligatorio, tipo);
-        return dati.getConfigurazioneSistema().aggiungiCampoComune(nuovo);
+        return dati.aggiungiCampoComune(nuovo);
     }
 
     /**
@@ -162,7 +174,8 @@ public class ConfigurazioneController {
      * Crea e aggiunge una nuova categoria (inizialmente vuota).
      */
     public boolean creaCategoria(String nome, String descrizione) {
-        if (nome == null || nome.trim().isEmpty() || esisteCategoria(nome)) {
+        if (nome == null || nome.trim().isEmpty() || esisteCategoria(nome)
+                || haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome)) {
             return false;
         }
         Categoria c = new Categoria(nome, descrizione);
@@ -275,6 +288,7 @@ public class ConfigurazioneController {
     public boolean pubblicaPropostaInBacheca(Proposta proposta, LocalDate dataPubblicazione) {
         if (proposta == null) return false;
         if (!proposta.pubblicaInBacheca(dataPubblicazione)) {
+            proposteValideInSessione.remove(proposta);
             return false;
         }
         boolean aggiunta = dati.getBacheca().aggiungiPropostaAperta(proposta);

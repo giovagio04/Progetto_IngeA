@@ -29,7 +29,7 @@ import java.util.Set;
  * @inv bacheca != null && bacheca.checkInvariant()
  * @inv archivioProposte != null && archivioProposte.checkInvariant()
  */
-public class DatiSistema implements Serializable {
+public class DatiSistema implements Serializable, ValidatoreNomeCampo {
     private static final long serialVersionUID = 1L;
 
     private GestoreUtenti gestoreUtenti;
@@ -59,8 +59,9 @@ public class DatiSistema implements Serializable {
         for (Categoria cat : categorie) {
             if (cat == null || !cat.checkInvariant()) return false;
             if (!nomiCategorie.add(cat.getNome().toLowerCase())) return false;
+            if (isNomeCampoGlobalePresente(cat.getNome())) return false;
             for (Campo cs : cat.getCampiSpecifici()) {
-                if (isNomeCampoGlobalePresente(cs.getNome())) return false;
+                if (isNomeCampoGlobalePresente(cs.getNome()) || esisteCategoria(cs.getNome())) return false;
             }
         }
         return true;
@@ -114,12 +115,19 @@ public class DatiSistema implements Serializable {
     public boolean aggiungiCategoria(Categoria c) {
         assert checkInvariant() : "Invariante violato prima di aggiungiCategoria";
         if (c == null || !c.checkInvariant()) return false;
-        if (esisteCategoria(c.getNome())) return false;
-
-        for (Campo cs : c.getCampiSpecifici()) {
-            if (isNomeCampoGlobalePresente(cs.getNome())) return false;
+        if (esisteCategoria(c.getNome()) || isNomeCampoGlobalePresente(c.getNome())
+                || haCampoSpecificoInQualcheCategoria(c.getNome()) || c.haCampoSpecifico(c.getNome())) {
+            return false;
         }
 
+        for (Campo cs : c.getCampiSpecifici()) {
+            if (isNomeCampoGlobalePresente(cs.getNome()) || esisteCategoria(cs.getNome())
+                    || c.getNome().equalsIgnoreCase(cs.getNome())) {
+                return false;
+            }
+        }
+
+        c.setValidatoreNomeCampo(this);
         categorie.add(c);
         assert checkInvariant() : "Invariante violato dopo aggiungiCategoria";
         return true;
@@ -143,10 +151,27 @@ public class DatiSistema implements Serializable {
         return categorie.stream().anyMatch(cat -> cat.haCampoSpecifico(nomeCampo));
     }
 
+    public boolean aggiungiCampoComune(Campo campo) {
+        assert checkInvariant() : "Invariante violato prima di aggiungiCampoComune in DatiSistema";
+        if (campo == null) return false;
+        String nome = campo.getNome();
+        if (isNomeCampoGlobalePresente(nome) || haCampoSpecificoInQualcheCategoria(nome) || esisteCategoria(nome)) {
+            return false;
+        }
+        boolean ok = configurazioneSistema.aggiungiCampoComune(campo);
+        assert checkInvariant() : "Invariante violato dopo aggiungiCampoComune in DatiSistema";
+        return ok;
+    }
+
+    @Override
+    public boolean isNomeOccupato(Categoria categoria, String nomeCampo) {
+        return isNomeCampoPresenteInCategoria(categoria, nomeCampo);
+    }
+
     public boolean isNomeCampoPresenteInCategoria(Categoria cat, String nomeCampo) {
         if (nomeCampo == null) return false;
-        if (isNomeCampoGlobalePresente(nomeCampo)) return true;
-        return cat != null && cat.haCampoSpecifico(nomeCampo);
+        if (isNomeCampoGlobalePresente(nomeCampo) || esisteCategoria(nomeCampo)) return true;
+        return cat != null && (cat.getNome().equalsIgnoreCase(nomeCampo.trim()) || cat.haCampoSpecifico(nomeCampo));
     }
 
     public List<Campo> getTuttiICampiCategoria(Categoria cat) {
@@ -173,23 +198,25 @@ public class DatiSistema implements Serializable {
      * 
      * @param dataOggi data di riferimento corrente per il controllo scadenze
      */
-    public void aggiornaStatiEScadenze(LocalDate dataOggi) {
+    public boolean aggiornaStatiEScadenze(LocalDate dataOggi) {
         if (dataOggi == null) {
             dataOggi = LocalDate.now();
         }
+        boolean modificato = false;
 
         // 1. Controllo proposte aperte in bacheca
         List<Proposta> aperte = new ArrayList<>(getBacheca().getProposteAperte());
         for (Proposta p : aperte) {
             LocalDate termine = p.getTermineIscrizione();
             if (termine != null && dataOggi.isAfter(termine)) {
-                // Assicura che la proposta sia registrata nell'archivio storico prima della rimozione dalla bacheca
+                LocalDate dataScadenza = termine.plusDays(1);
                 getArchivioProposte().registraProposta(p);
                 getBacheca().rimuoviProposta(p);
 
                 if (p.getNumeroAderenti() == p.getNumeroPartecipanti()) {
                     // CONFERMA
-                    p.conferma(dataOggi);
+                    p.conferma(dataScadenza);
+                    modificato = true;
 
                     String testoPromemoria = String.format(java.util.Locale.ITALY,
                             "L'iniziativa '%s' è stata CONFERMATA e sarà attuata! Promemoria: si terrà il %s alle ore %s presso '%s'. Quota dovuta: %.2f €.",
@@ -202,13 +229,14 @@ public class DatiSistema implements Serializable {
                     for (String usr : p.getUsernameAderenti()) {
                         Fruitore f = gestoreUtenti.getFruitore(usr);
                         if (f != null) {
-                            f.getSpazioPersonale().aggiungiNotifica(testoPromemoria, dataOggi);
+                            f.getSpazioPersonale().aggiungiNotifica(testoPromemoria, dataScadenza);
                         }
                     }
 
                 } else {
                     // ANNULLAMENTO
-                    p.annulla(dataOggi);
+                    p.annulla(dataScadenza);
+                    modificato = true;
 
                     String testoAnnullamento = String.format(
                             "L'iniziativa '%s' è stata ANNULLATA in quanto non è stato raggiunto il numero di partecipanti previsto (%d/%d).",
@@ -219,20 +247,23 @@ public class DatiSistema implements Serializable {
                     for (String usr : p.getUsernameAderenti()) {
                         Fruitore f = gestoreUtenti.getFruitore(usr);
                         if (f != null) {
-                            f.getSpazioPersonale().aggiungiNotifica(testoAnnullamento, dataOggi);
+                            f.getSpazioPersonale().aggiungiNotifica(testoAnnullamento, dataScadenza);
                         }
                     }
                 }
             }
         }
 
-        // 2. Controllo proposte confermate che devono passare a CONCLUSA
+        // 2. Controllo proposte confermate che devono passare a CONCLUSA (il giorno successivo a Data conclusiva)
         for (Proposta p : getArchivioProposte().getPropostePerStato(StatoProposta.CONFERMATA)) {
             LocalDate conclusiva = p.getDataConclusiva();
             if (conclusiva != null && dataOggi.isAfter(conclusiva)) {
-                p.concludi(dataOggi);
+                p.concludi(conclusiva.plusDays(1));
+                modificato = true;
             }
         }
+        assert checkInvariant() : "Invariante violato dopo aggiornaStatiEScadenze";
+        return modificato;
     }
 
     /**
@@ -254,6 +285,8 @@ public class DatiSistema implements Serializable {
         if (dataRitiro == null) {
             dataRitiro = LocalDate.now();
         }
+        // Aggiorna prima eventuali scadenze automatiche già maturate alla data del ritiro
+        aggiornaStatiEScadenze(dataRitiro);
         if (!proposta.isRitirabile(dataRitiro)) {
             return false;
         }

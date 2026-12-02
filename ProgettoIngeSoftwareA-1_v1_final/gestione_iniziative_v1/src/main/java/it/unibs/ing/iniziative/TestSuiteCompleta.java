@@ -179,6 +179,23 @@ public class TestSuiteCompleta {
         }
         asserisci(eccezioneLanciata, "getCampiBase() deve restituire una lista non modificabile su remove()");
 
+        // Immutabilità profonda dei singoli oggetti Campo base (non solo della lista)
+        eccezioneLanciata = false;
+        try {
+            base.get(0).setObbligatorio(false);
+        } catch (UnsupportedOperationException e) {
+            eccezioneLanciata = true;
+        }
+        asserisci(eccezioneLanciata, "Un campo base non deve permettere setObbligatorio() dall'esterno");
+
+        eccezioneLanciata = false;
+        try {
+            base.get(0).setDescrizione("Alterata");
+        } catch (UnsupportedOperationException e) {
+            eccezioneLanciata = true;
+        }
+        asserisci(eccezioneLanciata, "Un campo base non deve permettere setDescrizione() dall'esterno");
+
         // I campi base, una volta fissati, non possono essere reimpostati
         asserisci(!cs.fissaCampiBase(List.of(new Campo("Altro", "x", true, TipoCampo.STRINGA))), "Una seconda impostazione dei campi base deve essere rifiutata");
         asserisci(cs.getCampiBase().size() == 8, "I campi base fissati non devono essere alterati");
@@ -253,6 +270,15 @@ public class TestSuiteCompleta {
         ok = ds.aggiungiCategoria(new Categoria("Cultura", "Eventi culturali"));
         asserisci(ok, "Creazione categoria 'Cultura' deve riuscire");
 
+        // Rifiuto categoria con nome uguale a campo base o campo comune
+        asserisci(!ds.aggiungiCategoria(new Categoria("Titolo", "Collisione campo base")),
+                "Categoria con nome uguale a campo base deve essere rifiutata");
+        ds.aggiungiCampoComune(new Campo("Sponsor", "Ente", false, TipoCampo.STRINGA));
+        asserisci(!ds.aggiungiCategoria(new Categoria("sponsor", "Collisione campo comune")),
+                "Categoria con nome uguale a campo comune deve essere rifiutata");
+        asserisci(!ds.aggiungiCampoComune(new Campo("Sport", "Collisione categoria", false, TipoCampo.STRINGA)),
+                "Campo comune con nome uguale a categoria esistente deve essere rifiutato");
+
         asserisci(ds.getCategorie().size() == 2, "Devono essere presenti 2 categorie");
 
         // Immutabilità lista categorie
@@ -294,6 +320,13 @@ public class TestSuiteCompleta {
 
         // Nome libero
         asserisci(!ds.isNomeCampoPresenteInCategoria(sport, "Attrezzatura"), "Il nome 'Attrezzatura' deve risultare libero");
+
+        // Blocco mutazione diretta su Categoria registrata (protezione Representation Exposure)
+        asserisci(!sport.aggiungiCampoSpecifico(new Campo("Titolo", "Collisione base diretta", true, TipoCampo.STRINGA)),
+                "Chiamata diretta a Categoria.aggiungiCampoSpecifico con nome di campo base deve essere bloccata");
+        asserisci(!sport.aggiungiCampoSpecifico(new Campo("Note", "Collisione comune diretta", false, TipoCampo.STRINGA)),
+                "Chiamata diretta a Categoria.aggiungiCampoSpecifico con nome di campo comune deve essere bloccata");
+        asserisci(ds.checkInvariant(), "Invariante DatiSistema preservato");
     }
 
     // -------------------------------------------------------------------------------------
@@ -530,38 +563,24 @@ public class TestSuiteCompleta {
                 "config", "config",                  // Login riuscito
                 "config", "pass",                    // Nuovo username 'config' (rifiutato)
                 "collaudatore", "passCollaudo",      // Nuovo username accettato
-                // Compilazione degli 8 campi base al primo avvio con controlli di formato e retry:
-                "Festa di Inizio Anno",              // Ruolo 1 [Titolo]: stringa valida
-                "non_un_numero",                     // Ruolo 2 [Numero di partecipanti]: formato errato! Riprova
-                "25",                                // Ruolo 2: intero positivo valido
-                "data_non_valida",                   // Ruolo 3 [Termine ultimo di iscrizione]: formato data errato! Riprova
-                "10/11/2026",                        // Ruolo 3: data valida
-                "Piazza della Loggia",               // Ruolo 4 [Luogo]: stringa valida
-                "11/11/2026",                        // Ruolo 5 [Data]: non successiva di 2 giorni rispetto al termine! Riprova
-                "15/11/2026",                        // Ruolo 5: data valida (>= 10/11/2026 + 2gg)
-                "ora_non_valida",                    // Ruolo 6 [Ora]: formato ora errato! Riprova
-                "20:30",                             // Ruolo 6: ora valida
-                "non_un_importo",                    // Ruolo 7 [Quota individuale]: formato decimale errato! Riprova
-                "15.50",                             // Ruolo 7: importo decimale valido
-                "12/11/2026",                        // Ruolo 8 [Data conclusiva]: precede la data di inizio! Riprova
-                "16/11/2026",                        // Ruolo 8: data valida (>= 15/11/2026)
+                // Al primo avvio gli 8 campi base vengono caricati automaticamente senza domande interattive
                 "1",                                 // Menu principale: 1 (Campi base)
                 "2",                                 // Menu principale: 2 (Campi comuni)
                 "1",                                 // 2.1 Elenca
                 "2", "Titolo",                       // 2.2 Prova collisione campo base
                 "2", "Note", "Note desc", "1", "N",  // 2.2 Aggiunge Note
                 "2", "Durata", "Ore", "2", "N",      // 2.2 Aggiunge Durata
-                "4", "Note", "S",                    // 2.4 Modifica obbligatorietà Note
-                "3", "Durata",                       // 2.3 Rimuove Durata
+                "4", "1", "S",                       // 2.4 Modifica obbligatorietà Note (campo comune #1)
+                "3", "2",                            // 2.3 Rimuove Durata (campo comune #2)
                 "0",                                 // 2.0 Torna indietro
                 "3",                                 // Menu principale: 3 (Categorie)
                 "1",                                 // 3.1 Elenca
                 "2", "Sport", "Desc sport", "S", "Certificato", "Idoneità", "6", "S", "N", // 3.2 Crea Sport con Certificato
                 "2", "sport",                        // 3.2 Duplicato rifiutato
-                "4", "Sport", "Note",                // 3.4 Collisione campo comune
-                "4", "Sport", "Livello", "Difficolta", "1", "N", // 3.4 Aggiunge Livello
-                "6", "Sport", "Livello", "S",        // 3.6 Modifica obbligatorietà Livello
-                "5", "Sport", "Livello",             // 3.5 Rimuove Livello
+                "4", "1", "Note",                    // 3.4 Collisione campo comune su Sport (categoria #1)
+                "4", "1", "Livello", "Difficolta", "1", "N", // 3.4 Aggiunge Livello a Sport (categoria #1)
+                "6", "1", "2", "S",                  // 3.6 Modifica obbligatorietà Livello (cat #1, campo specifico #2)
+                "5", "1", "2",                       // 3.5 Rimuove Livello da Sport (cat #1, campo specifico #2)
                 "0",                                 // 3.0 Torna indietro
                 "4",                                 // Menu principale: 4 (Visualizza tutto)
                 "0"                                  // Menu principale: 0 (Esci)
@@ -594,17 +613,11 @@ public class TestSuiteCompleta {
             asserisci(output.contains("è già in uso o non valido"), "Rilevamento rifiuto 'config' come nuovo username");
             asserisci(output.contains("Credenziali personali registrate con successo!"), "Registrazione collaudatore");
             asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE (PRIMO AVVIO)"), "Richiesta campi base al primo avvio");
-            asserisci(output.contains("Campi base fissati e salvati in modo persistente con successo!"), "Salvataggio campi base");
-            asserisci(output.contains("Attenzione: il dato inserito non è nel formato corretto. È richiesto un numero intero"), "Rilevamento formato errato intero e retry");
-            asserisci(output.contains("Attenzione: formato data non valido"), "Rilevamento formato errato data e retry");
-            asserisci(output.contains("successiva di almeno due giorni"), "Rilevamento vincolo 2 giorni tra iscrizione e data");
-            asserisci(output.contains("Attenzione: formato ora non valido"), "Rilevamento formato errato ora e retry");
-            asserisci(output.contains("non può precedere cronologicamente la data di inizio"), "Rilevamento vincolo data conclusiva");
-            asserisci(output.contains("1. Titolo"), "Riepilogo contiene Titolo");
-            asserisci(output.contains("8. Data conclusiva"), "Riepilogo contiene Data conclusiva (8 campi totali)");
+            asserisci(output.contains("Campi base caricati e salvati in modo persistente con successo!"), "Salvataggio campi base");
+            asserisci(output.contains("[1/8] Campo base: Titolo"), "Riepilogo contiene Titolo");
+            asserisci(output.contains("[8/8] Campo base: Data conclusiva"), "Riepilogo contiene Data conclusiva (8 campi totali)");
             asserisci(output.contains("ELENCO CAMPI BASE (CONDIVISI E IMMUTABILI)"), "Visualizzazione campi base");
-            asserisci(output.contains("coincide con un campo base già esistente"), "Collisione campo comune con campo base");
-            asserisci(output.contains("ELENCO CAMPI BASE (CONDIVISI E IMMUTABILI)"), "Visualizzazione campi base");
+            asserisci(output.contains("1. Titolo [Stringa / Testo, Obbligatorio]"), "Visualizzazione campo base senza descrizione");
             asserisci(output.contains("coincide con un campo base già esistente"), "Collisione campo comune con campo base");
             asserisci(output.contains("Campo comune 'Note' aggiunto con successo."), "Aggiunta campo comune");
             asserisci(output.contains("Campo comune 'Durata' rimosso con successo."), "Rimozione campo comune");
@@ -796,5 +809,11 @@ public class TestSuiteCompleta {
         // Dopo il fissaggio i campi comuni non possono collidere con i campi base scelti
         asserisci(!cs.aggiungiCampoComune(new Campo("DATA", "", false, TipoCampo.STRINGA)),
                 "Campo comune omonimo di un campo base rifiutato");
+
+        // Verifica inizializzazione automatica predefinita di specifica
+        ConfigurazioneSistema csAuto = new ConfigurazioneSistema();
+        asserisci(csAuto.inizializzaCampiBasePredefiniti(), "Inizializzazione automatica 8 campi base di specifica riuscita");
+        asserisci(csAuto.isCampiBaseImpostati() && csAuto.getCampiBase().size() == 8, "8 campi base impostati automaticamente");
+        asserisci(!csAuto.inizializzaCampiBasePredefiniti(), "Seconda inizializzazione automatica rifiutata");
     }
 }

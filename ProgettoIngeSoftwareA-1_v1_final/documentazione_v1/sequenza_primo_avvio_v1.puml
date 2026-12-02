@@ -1,0 +1,95 @@
+@startuml Sequenza_PrimoAvvio_V1
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam dpi 170
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+
+actor "Configuratore" as Cfg
+participant "Main" as Main #EFF6FF
+participant "GestorePersistenza" as GP #F3E8FF
+participant "dati : DatiSistema" as DS #F3E8FF
+participant "ctrl : ConfigurazioneController" as Ctrl #FEFCE8
+participant "GestoreUtenti" as GU #F0FDF4
+participant "menu : MenuConfiguratore" as Menu #F0F9FF
+participant "ConfigurazioneSistema" as CS #F0FDF4
+
+Cfg -> Main : avvia applicazione (JVM)
+activate Main
+
+Main -> GP : caricaDati()
+activate GP
+GP --> Main : IOException (nessun file dati_sistema.dat)
+deactivate GP
+
+Main -> DS ** : new DatiSistema()
+activate DS
+DS -> GU ** : new GestoreUtenti()\n[crea utenza 'config'/'config' predefinita]
+DS -> CS ** : new ConfigurazioneSistema()\n[campiBaseImpostati = false]
+deactivate DS
+
+Main -> Ctrl ** : new ConfigurazioneController(dati)
+
+== UC1: Autenticazione al back-end ==
+loop finché utenteLoggato == null
+  Main -> Cfg : richiede Username e Password
+  Cfg --> Main : "config", "config"
+  Main -> Ctrl : login("config", "config")
+  activate Ctrl
+  Ctrl -> GU : login("config", "config")
+  GU --> Ctrl : Configuratore (predefinito = true)
+  Ctrl --> Main : config
+  deactivate Ctrl
+end
+
+== UC2: Scelta credenziali personali univoche [config.isUsaCredenzialiPredefinite()] ==
+opt config.isUsaCredenzialiPredefinite() == true
+  loop finché registrato == false
+    Main -> Cfg : richiede Nuovo Username e Nuova Password personali
+    Cfg --> Main : nuovoUsr, nuovaPwd
+    Main -> Ctrl : registraNuovoConfiguratore(config, nuovoUsr, nuovaPwd)
+    activate Ctrl
+    Ctrl -> GU : cambiaCredenziali(config, nuovoUsr, nuovaPwd)
+    GU --> Ctrl : nuovoConfig (predefinito = false)
+    Ctrl --> Main : nuovoConfig
+    deactivate Ctrl
+  end
+  Main -> Ctrl : salvaDati()
+  Ctrl -> GP : salvaDati(dati)
+end
+
+Main -> Menu ** : new MenuConfiguratore(ctrl)
+
+== UC3: Inizializzazione automatica dei Campi Base [!ctrl.isCampiBaseFissati()] ==
+opt !ctrl.isCampiBaseFissati()
+  Main -> Menu : eseguiCaricamentoCampiBaseAutomatico()
+  activate Menu
+  Menu -> Ctrl : inizializzaCampiBasePredefiniti()
+  activate Ctrl
+  Ctrl -> CS : inizializzaCampiBasePredefiniti()\n[fissa gli 8 RuoloCampoBase come immutabili]
+  CS --> Ctrl : true
+  Ctrl --> Menu : true
+  deactivate Ctrl
+  Menu -> Ctrl : salvaDati()
+  Ctrl -> GP : salvaDati(dati)
+  Menu -> Ctrl : getCampiBase()
+  Ctrl --> Menu : List<Campo> (8 campi immutabili)
+  Menu --> Cfg : stampa riepilogo degli 8 Campi Base fissati
+  deactivate Menu
+end
+
+== Sessione Operativa Back-end (UC4..UC13) ==
+Main -> Menu : esegui()
+activate Menu
+Menu --> Cfg : mostra MENU CONFIGURATORE
+Cfg -> Menu : seleziona 0 (Esci - UC13)
+Menu --> Main : fine sessione
+deactivate Menu
+
+Main -> Ctrl : salvaDati()
+Ctrl -> GP : salvaDati(dati)
+Main --> Cfg : "Dati del sistema salvati correttamente. Arrivederci!"
+deactivate Main
+
+@enduml

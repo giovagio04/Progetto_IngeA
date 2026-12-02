@@ -1,0 +1,91 @@
+@startuml CasiUso_V1
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+skinparam nodesep 28
+skinparam ranksep 65
+
+skinparam actor {
+  BackgroundColor #E8F0FE
+  BorderColor #1A73E8
+  FontColor #1F2937
+  FontStyle bold
+}
+
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  ArrowColor #475569
+}
+
+skinparam rectangle {
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  FontColor #78350F
+  FontSize 11
+}
+
+actor "Configuratore" as Cfg
+
+rectangle "Sistema Gestione Iniziative - Back-end (Versione 1)" {
+
+  package "Accesso e Inizializzazione" #F1F5F9 {
+    usecase "UC1 - Autenticazione\nal back-end" as UC1
+    usecase "UC2 - Scelta credenziali\npersonali univoche" as UC2
+    usecase "UC3 - Inizializzazione automatica\ndei Campi Base" as UC3
+
+    UC1 <.. UC2 : <<extend>>\n[credenziali predefinite]
+    UC1 <.. UC3 : <<extend>>\n[primo avvio assoluto]
+
+    note right of UC3
+      8 campi obbligatori fissati automaticamente
+      dal sistema al primo avvio, salvati in modo
+      persistente e immutabile e mostrati a video.
+    end note
+  }
+
+  package "Gestione Campi Comuni" #F1F5F9 {
+    usecase "UC4 - Aggiunta\nCampo Comune" as UC4
+    usecase "UC5 - Modifica obbligatorietà\nCampo Comune" as UC5
+    usecase "UC6 - Rimozione\nCampo Comune" as UC6
+  }
+
+  package "Gestione Categorie e Campi Specifici" #F1F5F9 {
+    usecase "UC7 - Creazione\nCategoria" as UC7
+    usecase "UC8 - Aggiunta\nCampo Specifico" as UC8
+    usecase "UC9 - Modifica obbligatorietà\nCampo Specifico" as UC9
+    usecase "UC10 - Rimozione\nCampo Specifico" as UC10
+    usecase "UC11 - Rimozione\nCategoria" as UC11
+
+    UC7 <.left. UC8 : <<extend>>\n[inserimento contestuale]
+  }
+
+  package "Consultazione e Sessione" #F1F5F9 {
+    usecase "UC12 - Visualizzazione Categorie\ne Campi (Base, Comuni, Specifici)" as UC12
+    usecase "UC13 - Chiusura sessione\ne uscita dall'applicazione" as UC13
+  }
+}
+
+Cfg -- UC1
+Cfg -- UC4
+Cfg -- UC5
+Cfg -- UC6
+Cfg -- UC7
+Cfg -- UC8
+Cfg -- UC9
+Cfg -- UC10
+Cfg -- UC11
+Cfg -- UC12
+Cfg -- UC13
+
+@enduml

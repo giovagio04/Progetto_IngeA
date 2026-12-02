@@ -107,8 +107,10 @@ public class Bacheca implements Serializable {
         if (categorieDisponibili != null) {
             for (Categoria cat : categorieDisponibili) {
                 List<Proposta> proposteCat = getPropostePerCategoria(cat);
-                if (!proposteCat.isEmpty()) {
-                    System.out.println("\n>>> CATEGORIA: " + cat.getNome().toUpperCase() + " (" + proposteCat.size() + " proposta/e aperta/e)");
+                System.out.println("\n>>> CATEGORIA: " + cat.getNome().toUpperCase() + " (" + proposteCat.size() + " proposta/e aperta/e)");
+                if (proposteCat.isEmpty()) {
+                    System.out.println("   (Nessuna proposta aperta per questa categoria)");
+                } else {
                     for (int i = 0; i < proposteCat.size(); i++) {
                         Proposta p = proposteCat.get(i);
                         String statoIscritto = "";

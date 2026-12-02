@@ -1,0 +1,317 @@
+@startuml Classi_V4
+set namespaceSeparator none
+top to bottom direction
+scale max 3600 width
+scale max 3600 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam nodesep 28
+skinparam ranksep 38
+skinparam padding 2
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  HeaderBackgroundColor #E2E8F0
+  FontColor #334155
+  ArrowColor #475569
+
+  BackgroundColor<<ModificatoV4>> #FEF3C7
+  BorderColor<<ModificatoV4>> #D97706
+  HeaderBackgroundColor<<ModificatoV4>> #FDE68A
+  FontColor<<ModificatoV4>> #451A03
+  BorderThickness<<ModificatoV4>> 2
+}
+
+legend top left
+  <b>LEGENDA EVOLUZIONE DIAGRAMMA DELLE CLASSI (V3 -> V4 : 26 tipi, 0 nuove classi)</b>
+  <back:#F8FAFC>   </back> Classe / Interfaccia / Enum ereditato invariato da V1 / V2 / V3 (19 tipi)
+  <back:#FEF3C7>   </back> <b>«ModificatoV4»</b> Tipo di V3 esteso in V4 (7 tipi, aggiunte marcate <b>[+V4]</b>)
+endlegend
+
+package "it.unibs.ing.iniziative" {
+  class Main {
+    + {static} main(args : String[]) : void
+  }
+}
+
+package "it.unibs.ing.iniziative.ui (Presentation Layer)" {
+  class MenuConfiguratore <<ModificatoV4>> {
+    - controller : ConfigurazioneController {final}
+    - autore : Configuratore {final}
+    --
+    + eseguiCaricamentoCampiBaseAutomatico() : void
+    + esegui() : void
+    - <b>[+V4] ritiraPropostaForzaMaggiore() : void</b>
+    - visualizzaArchivioInterattivo() : void
+    - creaNuovaProposta() : void
+    - gestisciProposteSessione() : void
+    - visualizzaBachecaInterattiva() : void
+    - menuGestioneStruttura() : void
+    - visualizzaConfigurazioneCompleta() : void
+  }
+
+  class MenuFruitore <<ModificatoV4>> {
+    - controller : ConfigurazioneController {final}
+    - fruitore : Fruitore {final}
+    --
+    + esegui() : void
+    - visualizzaBacheca() : void
+    - aderisciAProposta() : void
+    - <b>[+V4] disdiciIscrizione() : void</b>
+    - visualizzaMieIscrizioni() : void
+    - gestisciSpazioPersonale() : void
+  }
+
+  class InputDati {
+    + {static} FORMATTER_DATA : DateTimeFormatter
+    + {static} FORMATTER_ORA : DateTimeFormatter
+  }
+
+  class MyMenu {
+    - menu : it.kibo.fp.lib.Menu {final}
+    + scegli() : int
+  }
+}
+
+package "it.unibs.ing.iniziative.controller (Application Layer)" {
+  class ConfigurazioneController <<ModificatoV4>> {
+    - dati : DatiSistema {final}
+    - proposteValideInSessione : List<Proposta> {final}
+    --
+    + login(username : String, password : String) : Utente
+    + registraFruitore(username : String, password : String) : Fruitore
+    + svuotaProposteInSessione() : void
+    + validaERegistraPropostaInSessione(p : Proposta, dataRif : LocalDate) : List<String>
+    + pubblicaPropostaInBacheca(p : Proposta, dataPubb : LocalDate) : boolean
+    + aggiornaStatiEScadenze(dataOggi : LocalDate) : boolean
+    + iscriviFruitoreAProposta(p : Proposta, usr : String, data : LocalDate) : String
+    + <b>[+V4] disdiciIscrizioneFruitore(p : Proposta, usr : String, data : LocalDate) : String</b>
+    + <b>[+V4] getProposteRitirabili(dataRif : LocalDate) : List<Proposta></b>
+    + <b>[+V4] ritiraProposta(p : Proposta, dataRitiro : LocalDate, motivazione : String) : boolean</b>
+    + rimuoviNotificaFruitore(f : Fruitore, idNotifica : int) : boolean
+    + salvaDati() : void
+  }
+}
+
+package "it.unibs.ing.iniziative.storage (Persistence Layer)" {
+  class DatiSistema <<ModificatoV4>> {
+    - gestoreUtenti : GestoreUtenti
+    - configurazioneSistema : ConfigurazioneSistema
+    - categorie : List<Categoria>
+    - bacheca : Bacheca
+    - archivioProposte : ArchivioProposte
+    --
+    + checkInvariant() : boolean
+    + aggiornaStatiEScadenze(dataOggi : LocalDate) : boolean
+    + <b>[+V4] ritiraProposta(p : Proposta, dataRitiro : LocalDate, motivazione : String) : boolean</b>
+    + isNomeOccupato(categoria : Categoria, nomeCampo : String) : boolean
+  }
+
+  class GestorePersistenza {
+    + {static} salvaDati(dati : DatiSistema) : void
+    + {static} caricaDati() : DatiSistema
+  }
+}
+
+package "it.unibs.ing.iniziative.model (Domain Layer)" {
+  abstract class Utente {
+    # username : String
+    # password : String
+  }
+
+  class Configuratore {
+    - usaCredenzialiPredefinite : boolean
+  }
+
+  class Fruitore {
+    - spazioPersonale : SpazioPersonale
+    + getSpazioPersonale() : SpazioPersonale
+  }
+
+  class SpazioPersonale {
+    - notifiche : List<Notifica>
+    - contatoreId : int
+    + aggiungiNotifica(testo : String, data : LocalDate) : void
+    + rimuoviNotifica(id : int) : boolean
+  }
+
+  class Notifica {
+    - id : int
+    - testo : String
+    - dataRicezione : LocalDate
+  }
+
+  class GestoreUtenti {
+    - utenti : Map<String, Utente>
+    + login(usr : String, pwd : String) : Utente
+    + registraFruitore(usr : String, pwd : String) : Fruitore
+    + getFruitore(usr : String) : Fruitore
+  }
+
+  class ConfigurazioneSistema {
+    - campiBase : List<Campo>
+    - campiComuni : List<Campo>
+    - campiBaseImpostati : boolean
+  }
+
+  interface ValidatoreNomeCampo <<interface>> {
+    + isNomeOccupato(categoria : Categoria, nomeCampo : String) : boolean
+  }
+
+  class Categoria {
+    - nome : String
+    - descrizione : String
+    - campiSpecifici : List<Campo>
+    - validatoreEsterno : ValidatoreNomeCampo
+  }
+
+  class Campo {
+    - nome : String {final}
+    - obbligatorio : boolean
+    - tipo : TipoCampo {final}
+    - immutabile : boolean {final}
+  }
+
+  enum TipoCampo <<enumeration>> {
+    STRINGA
+    INTERO
+    DATA
+    ORA
+    DECIMALE
+    BOOLEANO
+  }
+
+  enum RuoloCampoBase <<enumeration>> {
+    TITOLO .. DATA_CONCLUSIVA (8 ruoli)
+  }
+
+  class Bacheca {
+    - proposteAperte : List<Proposta>
+    + aggiungiPropostaAperta(p : Proposta) : boolean
+    + rimuoviProposta(p : Proposta) : boolean
+  }
+
+  class ArchivioProposte <<ModificatoV4>> {
+    - proposte : List<Proposta>
+    --
+    + checkInvariant() : boolean
+    + registraProposta(p : Proposta) : boolean
+    + getPropostePerStato(stato : StatoProposta) : List<Proposta>
+    + getPropostePerFruitore(usr : String) : List<Proposta>
+    + <b>[+V4] getProposteRitirabili(dataRif : LocalDate) : List<Proposta></b>
+    + visualizzaArchivio() : void
+  }
+
+  class Proposta <<ModificatoV4>> {
+    + {static} GIORNI_MINIMI_PREAVVISO : int = 2
+    - categoria : Categoria
+    - valori : Map<String, ValoreCampo>
+    - autore : Configuratore
+    - stato : StatoProposta
+    - dataPubblicazione : LocalDate
+    - usernameAderenti : List<String>
+    - cronologiaStati : List<TransizioneStato>
+    --
+    + checkInvariant() : boolean
+    + validaVincoli(dataRif : LocalDate, campiAttesi : List<Campo>) : List<String>
+    + iscriviFruitore(usr : String, data : LocalDate) : String
+    + <b>[+V4] disdiciFruitore(usr : String, data : LocalDate) : String</b>
+    + <b>[+V4] isRitirabile(dataRif : LocalDate) : boolean</b>
+    + pubblicaInBacheca(dataPubb : LocalDate) : boolean
+    + conferma(data : LocalDate) : boolean
+    + annulla(data : LocalDate) : boolean
+    + concludi(data : LocalDate) : boolean
+    + <b>[+V4] ritira(data : LocalDate) : boolean</b>
+    + schedaPerFruitore() : String
+    + schedaDettagliata() : String
+  }
+
+  class ValoreCampo {
+    - campo : Campo {final, snapshot}
+    - valore : Object
+  }
+
+  enum StatoProposta <<ModificatoV4>> {
+    INCOMPLETA
+    VALIDA
+    APERTA
+    CONFERMATA
+    ANNULLATA
+    CONCLUSA
+    <b>[+V4] RITIRATA</b>
+    --
+    + getDescrizione() : String
+  }
+
+  class TransizioneStato {
+    - stato : StatoProposta
+    - dataAssunzione : LocalDate
+  }
+}
+
+Main ..> GestorePersistenza : <<use>>
+Main ..> ConfigurazioneController : <<create>>
+Main ..> MenuConfiguratore : <<create>>
+Main ..> MenuFruitore : <<create>>
+
+MenuConfiguratore "1" --> "1" ConfigurazioneController : controller
+MenuConfiguratore "0..*" --> "1" Configuratore : autore
+MenuConfiguratore ..> MyMenu : <<use>>
+MenuConfiguratore ..> InputDati : <<use>>
+
+MenuFruitore "1" --> "1" ConfigurazioneController : controller
+MenuFruitore "0..*" --> "1" Fruitore : fruitore
+MenuFruitore ..> MyMenu : <<use>>
+MenuFruitore ..> InputDati : <<use>>
+
+ConfigurazioneController "1" --> "1" DatiSistema : dati
+ConfigurazioneController "1" o-- "0..*" Proposta : proposteValideInSessione
+ConfigurazioneController ..> GestorePersistenza : <<use>>
+
+GestorePersistenza ..> DatiSistema : serializza / deserializza
+DatiSistema ..|> ValidatoreNomeCampo
+DatiSistema "1" *-- "1" GestoreUtenti : gestoreUtenti
+DatiSistema "1" *-- "1" ConfigurazioneSistema : configurazioneSistema
+DatiSistema "1" *-- "0..*" Categoria : categorie
+DatiSistema "1" *-- "1" Bacheca : bacheca
+DatiSistema "1" *-- "1" ArchivioProposte : archivioProposte
+
+Utente <|-- Configuratore
+Utente <|-- Fruitore
+Fruitore "1" *-- "1" SpazioPersonale : spazioPersonale
+SpazioPersonale "1" *-- "0..*" Notifica : notifiche
+GestoreUtenti "1" *-- "1..*" Utente : utenti
+
+ConfigurazioneSistema "1" *-- "0..8" Campo : campiBase
+ConfigurazioneSistema "1" *-- "0..*" Campo : campiComuni
+ConfigurazioneSistema ..> RuoloCampoBase : <<use>>
+
+Categoria "1" *-- "0..*" Campo : campiSpecifici
+Categoria "0..*" --> "0..1" ValidatoreNomeCampo : validatoreEsterno
+Campo "*" --> "1" TipoCampo : tipo
+RuoloCampoBase "*" --> "1" TipoCampo : tipo
+
+Bacheca "1" o-- "0..*" Proposta : proposteAperte
+ArchivioProposte "1" o-- "0..*" Proposta : proposte (storico)
+
+Proposta "*" --> "1" Categoria : categoria
+Proposta "*" --> "1" Configuratore : autore
+Proposta "*" --> "1" StatoProposta : stato
+Proposta "1" *-- "0..*" ValoreCampo : valori
+ValoreCampo "*" *-- "1" Campo : campo (snapshot)
+Proposta "1" *-- "0..*" TransizioneStato : cronologiaStati
+TransizioneStato "*" --> "1" StatoProposta : stato
+
+@enduml

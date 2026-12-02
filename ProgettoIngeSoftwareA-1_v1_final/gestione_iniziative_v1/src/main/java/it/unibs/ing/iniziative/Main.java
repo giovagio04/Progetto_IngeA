@@ -73,9 +73,9 @@ public class Main {
 
         MenuConfiguratore menu = new MenuConfiguratore(controller);
 
-        // Se al primo avvio i campi base non sono ancora stati fissati, richiede le 8 domande
+        // Se al primo avvio i campi base non sono ancora stati fissati, vengono caricati automaticamente
         if (!controller.isCampiBaseFissati()) {
-            menu.eseguiImpostazioneManualeCampiBase();
+            menu.eseguiCaricamentoCampiBaseAutomatico();
         }
         
         // Apertura del menu operativo per il configuratore

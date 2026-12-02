@@ -1,0 +1,80 @@
+@startuml Sequenza_ImportBatch_V5
+scale max 3500 width
+scale max 3500 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+
+actor "Configuratore" as Cfg
+participant "menu : MenuConfiguratore" as MC #FEF3C7
+participant "ctrl : ConfigurazioneController" as Ctrl #FEF3C7
+participant "imp : GestoreImportBatch" as Batch #DCFCE7
+participant "esito : EsitoImportazione" as Esito #DCFCE7
+participant "dati : DatiSistema" as DS #F8FAFC
+participant "p : Proposta" as Prop #F8FAFC
+participant "GestorePersistenza" as GP #F8FAFC
+
+Cfg -> MC : seleziona "Importa Dati in Modalità Batch da File"
+activate MC
+
+loop finché importaAltro == true (supporto 1 o più file)
+  MC -> Cfg : richiede percorso del file batch (relativo o assoluto)
+  Cfg --> MC : es. "batch_esempi/completo.txt"
+
+  MC -> Ctrl : importaDaFileBatch(file, autore, LocalDate.now())
+  activate Ctrl
+  Ctrl -> Batch ** : new GestoreImportBatch(dati, autore)
+  Ctrl -> Batch : importaDaFile(file, oggi)
+  activate Batch
+  Batch -> Esito ** : new EsitoImportazione()
+
+  loop per ogni blocco [CAMPO_COMUNE] / [CATEGORIA] / [CAMPO_SPECIFICO] / [PROPOSTA]
+    alt blocco == [CAMPO_COMUNE]
+      Batch -> DS : aggiungiCampoComune(campo)
+      Batch -> Esito : incrementaCampiComuni()
+    else blocco == [CATEGORIA]
+      Batch -> DS : aggiungiCategoria(cat)
+      Batch -> Esito : incrementaCategorie()
+    else blocco == [CAMPO_SPECIFICO]
+      Batch -> DS : aggiungiCampoSpecifico / cat.aggiungiCampoSpecifico(campo)
+      Batch -> Esito : incrementaCampiSpecifici()
+    else blocco == [PROPOSTA]
+      Batch -> Prop ** : new Proposta(cat, autore)
+      Batch -> Prop : assegnaValore(...) [parsing STRICT per TipoCampo]
+      Batch -> Prop : validaVincoli(oggi, tuttiCampi)
+      alt erroriVincoli.isEmpty()
+        Batch -> Esito : incrementaProposteValide() & aggiungiPropostaValida(p)
+        opt pubblica_subito == true
+          Batch -> Prop : pubblicaInBacheca(oggi)
+          Batch -> DS : getBacheca().aggiungiPropostaAperta(p)\n& getArchivioProposte().registraProposta(p)
+          Batch -> Esito : incrementaPropostePubblicate()
+        end
+      else vincoli violati o formato errato
+        Batch -> Esito : aggiungiErrore(...) [proposta scartata]
+      end
+    end
+  end
+
+  Batch --> Ctrl : esito
+  deactivate Batch
+
+  loop per ogni p in esito.getNuoveProposteValide()
+    opt p.getStato() == VALIDA (non pubblicata subito)
+      Ctrl -> Ctrl : proposteValideInSessione.add(p)
+    end
+  end
+
+  Ctrl --> MC : esito
+  deactivate Ctrl
+
+  MC -> Ctrl : salvaDati()
+  Ctrl -> GP : salvaDati(dati)
+  MC -> Esito : stampaReport()
+  Esito --> Cfg : conteggi, avvisi ed eventuali errori per riga
+  MC -> Cfg : "Desideri importare un altro file batch? (S/N)"
+end
+
+deactivate MC
+@enduml

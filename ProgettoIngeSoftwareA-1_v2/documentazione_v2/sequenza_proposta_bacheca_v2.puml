@@ -1,0 +1,90 @@
+@startuml Sequenza_PropostaBacheca_V2
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam dpi 170
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+
+actor "Configuratore" as Cfg
+participant "menu : MenuConfiguratore" as Menu #FEF3C7
+participant "InputDati" as In #FEF3C7
+participant "ctrl : ConfigurazioneController" as Ctrl #FEF3C7
+participant "dati : DatiSistema" as DS #FEF3C7
+participant "p : Proposta" as Prop #DCFCE7
+participant "vc : ValoreCampo" as VC #DCFCE7
+participant "bacheca : Bacheca" as Bac #DCFCE7
+participant "GestorePersistenza" as GP #F8FAFC
+
+== UC14: Creazione e validazione automatica Proposta ==
+Cfg -> Menu : seleziona "Crea nuova Proposta di Iniziativa"
+activate Menu
+
+Menu -> Ctrl : getCategorie()
+Ctrl -> DS : getCategorie()
+DS --> Ctrl : List<Categoria>
+Ctrl --> Menu : categorie
+Menu -> Cfg : chiede selezione categoria
+Cfg --> Menu : catScelta
+
+Menu -> Ctrl : getTuttiICampiCategoria(catScelta)
+Ctrl -> DS : getTuttiICampiCategoria(catScelta)
+DS --> Ctrl : tuttiCampi (Base + Comuni + Specifici)
+Ctrl --> Menu : tuttiCampi
+
+Menu -> Prop ** : new Proposta(catScelta, autore)\n[stato = INCOMPLETA]
+
+loop per ogni Campo c in tuttiCampi
+  Menu -> In : leggiValorePerCampo(c) / leggiData(...)
+  In --> Menu : valoreTipizzato
+  Menu -> Prop : assegnaValore(c, valoreTipizzato)
+  activate Prop
+  Prop -> VC ** : new ValoreCampo(c.asImmutabile(), valoreTipizzato)
+  deactivate Prop
+end
+
+Menu -> Ctrl : validaERegistraPropostaInSessione(p, oggi)
+activate Ctrl
+Ctrl -> Prop : validaVincoli(oggi, tuttiCampi)
+activate Prop
+Prop --> Ctrl : errori = [] (stato -> VALIDA)
+deactivate Prop
+Ctrl -> Ctrl : proposteValideInSessione.add(p)
+Ctrl --> Menu : errori = []
+deactivate Ctrl
+Menu --> Cfg : "[SUCCESSO] Proposta nello stato VALIDA!"
+
+== UC15: Pubblicazione in Bacheca (immediata o da menu sessione) ==
+Menu -> Cfg : "Desideri pubblicare subito questa proposta in bacheca?"
+alt pubblicaSubito == true
+  Cfg --> Menu : Sì
+  Menu -> Ctrl : pubblicaPropostaInBacheca(p, LocalDate.now())
+  activate Ctrl
+  Ctrl -> Prop : pubblicaInBacheca(dataPubb)
+  activate Prop
+  note right of Prop
+    Rivaluta Nota 8:
+    termineIscrizione > dataPubb
+    stato = APERTA
+    dataPubblicazione = dataPubb
+  end note
+  Prop --> Ctrl : true
+  deactivate Prop
+  Ctrl -> DS : getBacheca()
+  DS --> Ctrl : bacheca
+  Ctrl -> Bac : aggiungiPropostaAperta(p)
+  Bac --> Ctrl : true
+  Ctrl -> Ctrl : proposteValideInSessione.remove(p)
+  Ctrl --> Menu : true
+  deactivate Ctrl
+
+  Menu -> Ctrl : salvaDati()
+  Ctrl -> GP : salvaDati(dati)
+  Menu --> Cfg : "Proposta pubblicata nello stato APERTA!"
+else pubblicaSubito == false
+  Cfg --> Menu : No
+  Menu --> Cfg : "Proposta mantenuta nella sessione corrente\n(scartata a fine sessione se non pubblicata)"
+end
+
+deactivate Menu
+@enduml

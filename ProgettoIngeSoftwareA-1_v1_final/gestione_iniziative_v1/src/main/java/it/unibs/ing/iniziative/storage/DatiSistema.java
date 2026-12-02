@@ -4,6 +4,7 @@ import it.unibs.ing.iniziative.model.Campo;
 import it.unibs.ing.iniziative.model.Categoria;
 import it.unibs.ing.iniziative.model.ConfigurazioneSistema;
 import it.unibs.ing.iniziative.model.GestoreUtenti;
+import it.unibs.ing.iniziative.model.ValidatoreNomeCampo;
 
 import java.io.Serializable;
 import java.util.ArrayList;
@@ -27,7 +28,7 @@ import java.util.Set;
  * @inv forall cat in categorie: cat != null && cat.checkInvariant()
  * @inv forall c1, c2 in categorie: c1 != c2 ==> !c1.getNome().equalsIgnoreCase(c2.getNome())
  */
-public class DatiSistema implements Serializable {
+public class DatiSistema implements Serializable, ValidatoreNomeCampo {
     private static final long serialVersionUID = 1L;
 
     private GestoreUtenti gestoreUtenti;
@@ -70,10 +71,13 @@ public class DatiSistema implements Serializable {
             if (!nomiCategorie.add(cat.getNome().toLowerCase())) {
                 return false; // categoria duplicata
             }
-            // Controllo che i campi specifici della categoria non collidano con campi globali
+            if (isNomeCampoGlobalePresente(cat.getNome())) {
+                return false; // nome categoria in collisione con campo base o comune
+            }
+            // Controllo che i campi specifici della categoria non collidano con campi globali o nomi di categoria
             for (Campo cs : cat.getCampiSpecifici()) {
-                if (isNomeCampoGlobalePresente(cs.getNome())) {
-                    return false; // violazione del vincolo di disgiunzione
+                if (isNomeCampoGlobalePresente(cs.getNome()) || esisteCategoria(cs.getNome())) {
+                    return false; // violazione del vincolo di disgiunzione e univocità
                 }
             }
         }
@@ -123,18 +127,21 @@ public class DatiSistema implements Serializable {
         assert checkInvariant() : "Invariante violato prima di aggiungiCategoria";
         if (c == null || !c.checkInvariant()) return false;
 
-        if (esisteCategoria(c.getNome())) {
+        if (esisteCategoria(c.getNome()) || isNomeCampoGlobalePresente(c.getNome())
+                || haCampoSpecificoInQualcheCategoria(c.getNome()) || c.haCampoSpecifico(c.getNome())) {
             return false;
         }
 
-        // Verifica che nessun campo specifico della categoria collida con campi base o comuni
+        // Verifica che nessun campo specifico della categoria collida con campi base, comuni o categorie
         for (Campo cs : c.getCampiSpecifici()) {
-            if (isNomeCampoGlobalePresente(cs.getNome())) {
+            if (isNomeCampoGlobalePresente(cs.getNome()) || esisteCategoria(cs.getNome())
+                    || c.getNome().equalsIgnoreCase(cs.getNome())) {
                 return false;
             }
         }
 
         int dimensioneIniziale = categorie.size();
+        c.setValidatoreNomeCampo(this);
         categorie.add(c);
 
         assert categorie.size() == dimensioneIniziale + 1 : "Postcondizione: dimensione categorie errata";
@@ -183,14 +190,35 @@ public class DatiSistema implements Serializable {
     }
 
     /**
+     * Aggiunge un campo comune verificando l'assenza di collisioni con campi base,
+     * altri campi comuni, campi specifici di qualsiasi categoria e nomi delle categorie.
+     */
+    public boolean aggiungiCampoComune(Campo campo) {
+        assert checkInvariant() : "Invariante violato prima di aggiungiCampoComune in DatiSistema";
+        if (campo == null) return false;
+        String nome = campo.getNome();
+        if (isNomeCampoGlobalePresente(nome) || haCampoSpecificoInQualcheCategoria(nome) || esisteCategoria(nome)) {
+            return false;
+        }
+        boolean ok = configurazioneSistema.aggiungiCampoComune(campo);
+        assert checkInvariant() : "Invariante violato dopo aggiungiCampoComune in DatiSistema";
+        return ok;
+    }
+
+    @Override
+    public boolean isNomeOccupato(Categoria categoria, String nomeCampo) {
+        return isNomeCampoPresenteInCategoria(categoria, nomeCampo);
+    }
+
+    /**
      * Verifica se un nome di campo è già utilizzato nella categoria specificata
-     * (considerando campi base, campi comuni e campi specifici della categoria).
+     * (considerando campi base, campi comuni, nomi di categoria e campi specifici della categoria).
      * Rispetta il vincolo: "Relativamente a ogni singola categoria, ogni campo è dotato di un nome che lo individua univocamente."
      */
     public boolean isNomeCampoPresenteInCategoria(Categoria cat, String nomeCampo) {
         if (nomeCampo == null) return false;
-        if (isNomeCampoGlobalePresente(nomeCampo)) return true;
-        return cat != null && cat.haCampoSpecifico(nomeCampo);
+        if (isNomeCampoGlobalePresente(nomeCampo) || esisteCategoria(nomeCampo)) return true;
+        return cat != null && (cat.getNome().equalsIgnoreCase(nomeCampo.trim()) || cat.haCampoSpecifico(nomeCampo));
     }
 
     /**

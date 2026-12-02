@@ -487,17 +487,9 @@ public class TestSuiteV3 {
                     "1",
                     "config", "config",
                     "admin_v3", "pass_v3",
-                    // 8 campi base primo avvio:
-                    "Titolo Base",
-                    "xyz", "10",
-                    strTermine,
-                    "Centro Sportivo",
-                    strDataInizio,
-                    "18:00",
-                    "5.00",
-                    strDataFine,
-                    // Menu Configuratore: crea categoria Sport
-                    "1", "3", "2", "Sport", "Calcetto", "n", "0", "0",
+                    // Al primo avvio gli 8 campi base vengono caricati automaticamente
+                    // Menu Configuratore: visualizza campi base e crea categoria Sport
+                    "1", "1", "3", "2", "Sport", "Calcetto", "n", "0", "0",
                     // Menu Configuratore: crea proposta con 1 partecipante e pubblica subito
                     "2", "1",
                     "Partita Calcetto",
@@ -508,6 +500,7 @@ public class TestSuiteV3 {
                     "20:30",
                     "8.00",
                     strDataFine,
+                    "n", // Nessuna modifica al riepilogo finale
                     "s",
                     // Esci da Menu Configuratore
                     "0",
@@ -530,7 +523,9 @@ public class TestSuiteV3 {
             Main.main(new String[0]);
 
             String output = baos.toString(StandardCharsets.UTF_8);
-            asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE"), "Eseguito wizard 8 campi base");
+            asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE"), "Caricamento automatico 8 campi base");
+            asserisci(output.contains("Campi base caricati e salvati in modo persistente con successo!"), "Salvataggio campi base");
+            asserisci(output.contains("1. Titolo [Stringa / Testo, Obbligatorio]"), "Visualizzazione campi base senza descrizione");
             asserisci(output.contains("Proposta pubblicata con successo in bacheca nello stato APERTA!"), "Proposta pubblicata");
             asserisci(output.contains("La tua iscrizione all'iniziativa 'Partita Calcetto' è stata registrata con successo!"),
                     "Fruitore luca_v3 iscritto con successo");

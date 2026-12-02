@@ -1,0 +1,107 @@
+@startuml Sequenza_ScadenzeNotifiche_V3
+scale max 3500 width
+scale max 3500 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+
+actor "Fruitore" as Fru #DCFCE7
+participant "menuFru : MenuFruitore" as MF #DCFCE7
+participant "ctrl : ConfigurazioneController" as Ctrl #FEF3C7
+participant "dati : DatiSistema" as DS #FEF3C7
+participant "bacheca : Bacheca" as Bac #FEF3C7
+participant "archivio : ArchivioProposte" as Arc #DCFCE7
+participant "p : Proposta" as Prop #FEF3C7
+participant "gestUtenti : GestoreUtenti" as GU #FEF3C7
+participant "spazio : SpazioPersonale" as SP #DCFCE7
+participant "GestorePersistenza" as GP #F8FAFC
+
+== Fase 1: Adesione del Fruitore entro le 23:59 del Termine (UC19) ==
+Fru -> MF : seleziona "Aderisci a una Proposta Aperta"
+activate MF
+MF -> Ctrl : iscriviFruitoreAProposta(p, usr, oggi)
+activate Ctrl
+Ctrl -> Prop : iscriviFruitore(usr, oggi)
+activate Prop
+note right of Prop
+  Verifica:
+  1. stato == APERTA
+  2. oggi <= termineIscrizione
+  3. !isIscritto(usr)
+  4. !isAlCompleto()
+end note
+Prop -> Prop : usernameAderenti.add(usr)
+Prop --> Ctrl : null (nessun errore)
+deactivate Prop
+Ctrl --> MF : null
+deactivate Ctrl
+MF -> Ctrl : salvaDati()
+Ctrl -> GP : salvaDati(dati)
+MF --> Fru : "[SUCCESSO] Iscrizione registrata!"
+deactivate MF
+
+== Fase 2: Scadenza mezzanotte (avvio successivo / apertura menu - UC22) ==
+Fru -> MF : accede al Front-end (il giorno successivo al Termine)
+activate MF
+MF -> Ctrl : aggiornaStatiEScadenze(dataOggi)
+activate Ctrl
+Ctrl -> DS : aggiornaStatiEScadenze(dataOggi)
+activate DS
+
+loop per ogni Proposta p in bacheca.getProposteAperte()
+  alt dataOggi > p.getTermineIscrizione()
+    DS -> Arc : registraProposta(p)
+    DS -> Bac : rimuoviProposta(p)
+
+    alt p.getNumeroAderenti() == p.getNumeroPartecipanti()
+      DS -> Prop : conferma(termine.plusDays(1))
+      activate Prop
+      Prop -> Prop : stato = CONFERMATA\ncronologiaStati.add(CONFERMATA, termine+1)
+      deactivate Prop
+      loop per ogni usr in p.getUsernameAderenti()
+        DS -> GU : getFruitore(usr)
+        GU --> DS : fruitoreIscritto
+        DS -> SP : aggiungiNotifica(testoPromemoria, termine+1)
+      end
+    else p.getNumeroAderenti() < p.getNumeroPartecipanti()
+      DS -> Prop : annulla(termine.plusDays(1))
+      activate Prop
+      Prop -> Prop : stato = ANNULLATA\ncronologiaStati.add(ANNULLATA, termine+1)
+      deactivate Prop
+      loop per ogni usr in p.getUsernameAderenti()
+        DS -> GU : getFruitore(usr)
+        GU --> DS : fruitoreIscritto
+        DS -> SP : aggiungiNotifica(testoAnnullamento, termine+1)
+      end
+    end
+  end
+end
+
+loop per ogni Proposta p CONFERMATA in archivio
+  opt dataOggi > p.getDataConclusiva()
+    DS -> Prop : concludi(dataConclusiva.plusDays(1))
+  end
+end
+
+DS --> Ctrl : modificato = true
+deactivate DS
+Ctrl --> MF : true
+deactivate Ctrl
+
+== Fase 3: Consultazione e Cancellazione Notifica nello Spazio Personale (UC21 + UC23) ==
+Fru -> MF : seleziona "Accedi allo Spazio Personale"
+MF -> SP : visualizzaNotifiche()
+SP --> Fru : mostra Promemoria / Notifica ricevuta (#ID)
+opt cancellazione selettiva (UC23)
+  Fru -> MF : seleziona "Cancella notifica" (#ID)
+  MF -> Ctrl : rimuoviNotificaFruitore(fruitore, id)
+  Ctrl -> SP : rimuoviNotifica(id)
+  SP --> Ctrl : true
+  MF -> Ctrl : salvaDati()
+  Ctrl -> GP : salvaDati(dati)
+end
+deactivate MF
+
+@enduml

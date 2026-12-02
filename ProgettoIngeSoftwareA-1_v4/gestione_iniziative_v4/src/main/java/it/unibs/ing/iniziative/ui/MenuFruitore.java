@@ -96,7 +96,7 @@ public class MenuFruitore {
             }
             int sc = InputDati.leggiIntero("Seleziona proposta [1-" + aperte.size() + ", 0 per annullare]: ", 0, aperte.size());
             if (sc > 0) {
-                System.out.println("\n" + aperte.get(sc - 1).schedaDettagliata());
+                System.out.println("\n" + aperte.get(sc - 1).schedaPerFruitore());
             }
             visualizzaDettaglio = InputDati.yesOrNo("Desideri visualizzare un'altra scheda?");
         }
@@ -127,7 +127,7 @@ public class MenuFruitore {
         if (sc == 0) return;
 
         Proposta scelta = aperte.get(sc - 1);
-        System.out.println("\n" + scelta.schedaDettagliata());
+        System.out.println("\n" + scelta.schedaPerFruitore());
 
         if (scelta.isIscritto(fruitore.getUsername())) {
             System.out.println("Risulti già iscritto a questa proposta. Non è possibile effettuare un'ulteriore iscrizione.");

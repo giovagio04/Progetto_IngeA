@@ -1,0 +1,387 @@
+@startuml Classi_V2
+set namespaceSeparator none
+top to bottom direction
+scale max 3600 width
+scale max 3600 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam nodesep 32
+skinparam ranksep 40
+skinparam padding 2
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  HeaderBackgroundColor #E2E8F0
+  FontColor #334155
+  ArrowColor #475569
+
+  BackgroundColor<<NuovoV2>> #DCFCE7
+  BorderColor<<NuovoV2>> #15803D
+  HeaderBackgroundColor<<NuovoV2>> #BBF7D0
+  FontColor<<NuovoV2>> #052E16
+  BorderThickness<<NuovoV2>> 2
+
+  BackgroundColor<<ModificatoV2>> #FEF3C7
+  BorderColor<<ModificatoV2>> #D97706
+  HeaderBackgroundColor<<ModificatoV2>> #FDE68A
+  FontColor<<ModificatoV2>> #451A03
+  BorderThickness<<ModificatoV2>> 2
+}
+
+legend top left
+  <b>LEGENDA EVOLUZIONE DIAGRAMMA DELLE CLASSI (V1 -> V2)</b>
+  <back:#F8FAFC>   </back> Classe / Interfaccia / Enum ereditato invariato da V1
+  <back:#FEF3C7>   </back> <b>«ModificatoV2»</b> Classe di V1 estesa in V2 (membri marcati <b>[+V2]</b>)
+  <back:#DCFCE7>   </back> <b>«NuovoV2»</b> Nuova Classe / Enum introdotto nella Versione 2
+  <color:#15803D><b>━━▶</b></color> Nuova relazione / associazione introdotta in V2
+endlegend
+
+package "it.unibs.ing.iniziative" {
+  class Main {
+    + {static} main(args : String[]) : void
+  }
+}
+
+package "it.unibs.ing.iniziative.ui (Presentation Layer)" {
+  class MenuConfiguratore <<ModificatoV2>> {
+    - controller : ConfigurazioneController {final}
+    - <b>[+V2] autore : Configuratore {final}</b>
+    --
+    + <b>[+V2] MenuConfiguratore(controller : ConfigurazioneController, autore : Configuratore)</b>
+    + <b>[+V2] MenuConfiguratore(dati : DatiSistema, autore : Configuratore)</b>
+    + eseguiCaricamentoCampiBaseAutomatico() : void
+    + esegui() : void
+    - <b>[+V2] creaNuovaProposta() : void</b>
+    - <b>[+V2] mostraRiepilogoCampiCompilati(p : Proposta, campi : List<Campo>) : void</b>
+    - <b>[+V2] acquisisciEAggiornaCampoProposta(p : Proposta, c : Campo, campi : List<Campo>, oggi : LocalDate) : void</b>
+    - <b>[+V2] gestisciProposteSessione() : void</b>
+    - <b>[+V2] visualizzaBachecaInterattiva() : void</b>
+    - <b>[+V2] menuGestioneStruttura() : void</b>
+    - visualizzaCampiBase() : void
+    - gestisciCampiComuni() : void
+    - gestisciCategorie() : void
+    - visualizzaConfigurazioneCompleta() : void
+    - salvaStatoPersistente() : void
+  }
+
+  class InputDati <<ModificatoV2>> {
+    + {static} FORMATTER_DATA : DateTimeFormatter
+    + {static} FORMATTER_ORA : DateTimeFormatter
+    --
+    + {static} leggiStringa(msg : String) : String
+    + {static} leggiStringaNonVuota(msg : String) : String
+    + {static} leggiIntero(msg : String, min : int, max : int) : int
+    + {static} leggiInteroPositivo(msg : String) : int
+    + {static} leggiDoubleNonNegativo(msg : String) : double
+    + {static} leggiData(msg : String) : LocalDate
+    + {static} leggiOra(msg : String) : LocalTime
+    + {static} yesOrNo(msg : String) : boolean
+    + {static} scegliTipoCampo() : TipoCampo
+    + <b>[+V2] {static} leggiInteroOpzionale(msg : String, min : int) : Integer</b>
+    + <b>[+V2] {static} leggiDoubleOpzionale(msg : String, min : double) : Double</b>
+    + <b>[+V2] {static} leggiDataOpzionale(msg : String) : LocalDate</b>
+    + <b>[+V2] {static} leggiOraOpzionale(msg : String) : LocalTime</b>
+    + <b>[+V2] {static} leggiBooleanOpzionale(msg : String) : Boolean</b>
+    + <b>[+V2] {static} leggiValorePerCampo(campo : Campo) : Object</b>
+  }
+
+  class MyMenu {
+    - menu : it.kibo.fp.lib.Menu {final}
+    --
+    + MyMenu(titolo : String, voci : String[])
+    + MyMenu(titolo : String, voci : String[], conUscita : boolean)
+    + scegli() : int
+    + {static} clearConsole() : void
+  }
+}
+
+package "it.unibs.ing.iniziative.controller (Application Layer)" {
+  class ConfigurazioneController <<ModificatoV2>> {
+    - dati : DatiSistema {final}
+    - <b>[+V2] proposteValideInSessione : List<Proposta> {final, non persistente}</b>
+    --
+    + ConfigurazioneController(dati : DatiSistema)
+    + login(username : String, password : String) : Utente
+    + registraNuovoConfiguratore(corr : Configuratore, nuovoUsr : String, nuovaPwd : String) : Configuratore
+    + isCampiBaseFissati() : boolean
+    + fissaCampiBase(campi : List<Campo>) : boolean
+    + inizializzaCampiBasePredefiniti() : boolean
+    + getCampiBase() : List<Campo>
+    + getCampiComuni() : List<Campo>
+    + aggiungiCampoComune(nome : String, desc : String, obb : boolean, tipo : TipoCampo) : boolean
+    + rimuoviCampoComune(nome : String) : boolean
+    + modificaObbligatorietaCampoComune(nome : String, nuovoStato : boolean) : boolean
+    + getCategorie() : List<Categoria>
+    + creaCategoria(nome : String, desc : String) : boolean
+    + aggiungiCategoria(cat : Categoria) : boolean
+    + rimuoviCategoria(nome : String) : boolean
+    + aggiungiCampoSpecifico(nomeCat : String, nomeCampo : String, desc : String, obb : boolean, tipo : TipoCampo) : boolean
+    + rimuoviCampoSpecifico(nomeCat : String, nomeCampo : String) : boolean
+    + modificaObbligatorietaCampoSpecifico(nomeCat : String, nomeCampo : String, nuovoStato : boolean) : boolean
+    + getTuttiICampiCategoria(cat : Categoria) : List<Campo>
+    + <b>[+V2] getProposteValideInSessione() : List<Proposta></b>
+    + <b>[+V2] validaERegistraPropostaInSessione(p : Proposta, dataRif : LocalDate) : List<String></b>
+    + <b>[+V2] pubblicaPropostaInBacheca(p : Proposta, dataPubb : LocalDate) : boolean</b>
+    + <b>[+V2] getBacheca() : Bacheca</b>
+    + <b>[+V2] getPropostePerCategoria(cat : Categoria) : List<Proposta></b>
+    + salvaDati() : void
+  }
+}
+
+package "it.unibs.ing.iniziative.storage (Persistence Layer)" {
+  class DatiSistema <<ModificatoV2>> {
+    - gestoreUtenti : GestoreUtenti
+    - configurazioneSistema : ConfigurazioneSistema
+    - categorie : List<Categoria>
+    - <b>[+V2] bacheca : Bacheca</b>
+    --
+    + DatiSistema()
+    + checkInvariant() : boolean
+    + getGestoreUtenti() : GestoreUtenti
+    + getConfigurazioneSistema() : ConfigurazioneSistema
+    + getCategorie() : List<Categoria>
+    + <b>[+V2] getBacheca() : Bacheca</b>
+    + aggiungiCategoria(c : Categoria) : boolean
+    + rimuoviCategoria(nome : String) : boolean
+    + aggiungiCampoComune(campo : Campo) : boolean
+    + isNomeOccupato(categoria : Categoria, nomeCampo : String) : boolean
+    + isNomeCampoPresenteInCategoria(cat : Categoria, nomeCampo : String) : boolean
+    + getTuttiICampiCategoria(cat : Categoria) : List<Campo>
+  }
+
+  class GestorePersistenza {
+    - {static} FILE_DATI : String = "dati_sistema.dat"
+    --
+    + {static} salvaDati(dati : DatiSistema) : void
+    + {static} caricaDati() : DatiSistema
+  }
+}
+
+package "it.unibs.ing.iniziative.model (Domain Layer)" {
+  abstract class Utente {
+    # username : String
+    # password : String
+    --
+    + checkInvariant() : boolean
+    + getUsername() : String
+    + checkPassword(pwd : String) : boolean
+  }
+
+  class Configuratore {
+    - usaCredenzialiPredefinite : boolean
+    --
+    + Configuratore(username : String, password : String, predefinito : boolean)
+    + isUsaCredenzialiPredefinite() : boolean
+  }
+
+  class GestoreUtenti {
+    + {static} DEFAULT_CONFIG_USER : String = "config"
+    + {static} DEFAULT_CONFIG_PASS : String = "config"
+    - utenti : Map<String, Utente>
+    --
+    + checkInvariant() : boolean
+    + login(username : String, password : String) : Utente
+    + cambiaCredenziali(utente : Configuratore, nuovoUsr : String, nuovaPwd : String) : Configuratore
+  }
+
+  class ConfigurazioneSistema {
+    - campiBase : List<Campo>
+    - campiComuni : List<Campo>
+    - campiBaseImpostati : boolean
+    --
+    + checkInvariant() : boolean
+    + fissaCampiBase(campi : List<Campo>) : boolean
+    + inizializzaCampiBasePredefiniti() : boolean
+    + getCampiBase() : List<Campo>
+    + getCampiComuni() : List<Campo>
+    + aggiungiCampoComune(campo : Campo) : boolean
+    + rimuoviCampoComune(nome : String) : boolean
+  }
+
+  interface ValidatoreNomeCampo <<interface>> {
+    + isNomeOccupato(categoria : Categoria, nomeCampo : String) : boolean
+  }
+
+  class Categoria {
+    - nome : String
+    - descrizione : String
+    - campiSpecifici : List<Campo>
+    - validatoreEsterno : ValidatoreNomeCampo
+    --
+    + checkInvariant() : boolean
+    + getNome() : String
+    + getCampiSpecifici() : List<Campo>
+    + setValidatoreNomeCampo(v : ValidatoreNomeCampo) : void
+    + aggiungiCampoSpecifico(campo : Campo) : boolean
+    + rimuoviCampoSpecifico(nome : String) : boolean
+  }
+
+  class Campo {
+    - nome : String {final}
+    - descrizione : String
+    - obbligatorio : boolean
+    - tipo : TipoCampo {final}
+    - immutabile : boolean {final}
+    --
+    + asImmutabile() : Campo
+    + checkInvariant() : boolean
+    + getNome() : String
+    + isObbligatorio() : boolean
+    + getTipo() : TipoCampo
+    + isImmutabile() : boolean
+    + setObbligatorio(obb : boolean) : void
+  }
+
+  enum TipoCampo <<enumeration>> {
+    STRINGA
+    INTERO
+    DATA
+    ORA
+    DECIMALE
+    BOOLEANO
+    --
+    + validaFormato(val : String) : boolean
+  }
+
+  enum RuoloCampoBase <<enumeration>> {
+    TITOLO
+    NUMERO_PARTECIPANTI
+    TERMINE_ISCRIZIONE
+    LUOGO
+    DATA
+    ORA
+    QUOTA_INDIVIDUALE
+    DATA_CONCLUSIVA
+    --
+    + getEtichetta() : String
+    + getTipo() : TipoCampo
+  }
+
+  ' === NUOVE CLASSI V2 ===
+  class Bacheca <<NuovoV2>> {
+    - proposteAperte : List<Proposta>
+    --
+    + Bacheca()
+    + checkInvariant() : boolean
+    + getProposteAperte() : List<Proposta>
+    + isVuota() : boolean
+    + getNumeroProposteAperte() : int
+    + aggiungiPropostaAperta(proposta : Proposta) : boolean
+    + getPropostePerCategoria(cat : Categoria) : List<Proposta>
+    + getPropostePerCategoria(nomeCat : String) : List<Proposta>
+    + visualizzaBacheca(categorieDisp : List<Categoria>) : void
+  }
+
+  class Proposta <<NuovoV2>> {
+    + {static} GIORNI_MINIMI_PREAVVISO : int = 2
+    - categoria : Categoria
+    - valori : Map<String, ValoreCampo>
+    - autore : Configuratore
+    - stato : StatoProposta
+    - dataPubblicazione : LocalDate
+    --
+    + Proposta(categoria : Categoria, autore : Configuratore)
+    + checkInvariant() : boolean
+    + assegnaValore(campo : Campo, valore : Object) : void
+    + getValoreCampo(nomeCampo : String) : ValoreCampo
+    + getTitolo() : String
+    + getNumeroPartecipanti() : Integer
+    + getTermineIscrizione() : LocalDate
+    + getLuogo() : String
+    + getDataInizio() : LocalDate
+    + getOra() : LocalTime
+    + getQuotaIndividuale() : Double
+    + getDataConclusiva() : LocalDate
+    + validaVincoli(dataRif : LocalDate, campiAttesi : List<Campo>) : List<String>
+    + pubblicaInBacheca(dataPubb : LocalDate) : boolean
+    + schedaDettagliata() : String
+  }
+
+  class ValoreCampo <<NuovoV2>> {
+    + {static} FORMATTER_DATA : DateTimeFormatter
+    + {static} FORMATTER_ORA : DateTimeFormatter
+    - campo : Campo {final, snapshot immutabile}
+    - valore : Object
+    --
+    + ValoreCampo(campo : Campo, valore : Object)
+    + checkInvariant() : boolean
+    + getCampo() : Campo
+    + getValore() : Object
+    + setValore(valore : Object) : void
+    + isCompilato() : boolean
+    + asString() : String
+    + asInteger() : Integer
+    + asDouble() : Double
+    + asLocalDate() : LocalDate
+    + asLocalTime() : LocalTime
+    + asBoolean() : Boolean
+    + getValoreFormattato() : String
+  }
+
+  enum StatoProposta <<NuovoV2>> {
+    INCOMPLETA
+    VALIDA
+    APERTA
+    --
+    - descrizione : String {final}
+    + getDescrizione() : String
+  }
+}
+
+' Relazioni ereditate da V1
+Main ..> GestorePersistenza : <<use>>
+Main ..> ConfigurazioneController : <<create>>
+Main ..> MenuConfiguratore : <<create>>
+
+MenuConfiguratore "1" --> "1" ConfigurazioneController : controller
+MenuConfiguratore ..> MyMenu : <<use>>
+MenuConfiguratore ..> InputDati : <<use>>
+InputDati ..> TipoCampo : <<use>>
+
+ConfigurazioneController "1" --> "1" DatiSistema : dati
+ConfigurazioneController ..> GestorePersistenza : <<use>>
+
+GestorePersistenza ..> DatiSistema : serializza / deserializza
+DatiSistema ..|> ValidatoreNomeCampo
+DatiSistema "1" *-- "1" GestoreUtenti : gestoreUtenti
+DatiSistema "1" *-- "1" ConfigurazioneSistema : configurazioneSistema
+DatiSistema "1" *-- "0..*" Categoria : categorie
+
+Utente <|-- Configuratore
+GestoreUtenti "1" *-- "1..*" Utente : utenti
+
+ConfigurazioneSistema "1" *-- "0..8" Campo : campiBase
+ConfigurazioneSistema "1" *-- "0..*" Campo : campiComuni
+ConfigurazioneSistema ..> RuoloCampoBase : <<use>>
+
+Categoria "1" *-- "0..*" Campo : campiSpecifici
+Categoria "0..*" --> "0..1" ValidatoreNomeCampo : validatoreEsterno
+Campo "*" --> "1" TipoCampo : tipo
+RuoloCampoBase "*" --> "1" TipoCampo : tipo
+
+' Nuove relazioni introdotte in V2 (in verde)
+MenuConfiguratore "0..*" -[#15803D,bold]-> "1" Configuratore : <color:#15803D>autore [+V2]</color>
+InputDati .[#15803D,bold].> Campo : <color:#15803D><<use>> [+V2]</color>
+ConfigurazioneController "1" o-[#15803D,bold]- "0..*" Proposta : <color:#15803D>proposteValideInSessione [+V2]</color>
+DatiSistema "1" *-[#15803D,bold]- "1" Bacheca : <color:#15803D>bacheca [+V2]</color>
+
+Bacheca "1" o-[#15803D,bold]- "0..*" Proposta : <color:#15803D>proposteAperte</color>
+Proposta "*" -[#15803D,bold]-> "1" Categoria : <color:#15803D>categoria</color>
+Proposta "*" -[#15803D,bold]-> "1" Configuratore : <color:#15803D>autore</color>
+Proposta "*" -[#15803D,bold]-> "1" StatoProposta : <color:#15803D>stato</color>
+Proposta "1" *-[#15803D,bold]- "0..*" ValoreCampo : <color:#15803D>valori</color>
+ValoreCampo "*" *-[#15803D,bold]- "1" Campo : <color:#15803D>campo (snapshot)</color>
+
+@enduml

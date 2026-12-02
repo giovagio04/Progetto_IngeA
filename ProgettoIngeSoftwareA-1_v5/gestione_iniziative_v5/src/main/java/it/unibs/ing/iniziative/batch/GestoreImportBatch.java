@@ -25,8 +25,8 @@ import java.util.*;
  */
 public class GestoreImportBatch {
 
-    private DatiSistema dati;
-    private Configuratore configuratore;
+    private final DatiSistema dati;
+    private final Configuratore configuratore;
 
     public GestoreImportBatch(DatiSistema dati, Configuratore configuratore) {
         assert dati != null : "Precondizione violata: dati non può essere nullo";
@@ -101,13 +101,28 @@ public class GestoreImportBatch {
             esito.aggiungiAvviso("Riga " + blocco.getRigaInizio() + ": Campo '" + nome + "' già presente come campo specifico in una categoria. Ignorato.");
             return;
         }
+        if (dati.esisteCategoria(nome)) {
+            esito.aggiungiAvviso("Riga " + blocco.getRigaInizio() + ": Campo '" + nome + "' coincide con il nome di una categoria esistente. Ignorato.");
+            return;
+        }
 
         String desc = blocco.getValoreOrDefault("descrizione", "");
-        boolean obbligatorio = Boolean.parseBoolean(blocco.getValoreOrDefault("obbligatorio", "false"));
-        TipoCampo tipo = parseTipoCampo(blocco.getValoreOrDefault("tipo", "STRINGA"));
+        String rawObb = blocco.getValoreOrDefault("obbligatorio", "false");
+        Boolean obbParsed = parseBooleano(rawObb);
+        if (obbParsed == null) {
+            esito.aggiungiErrore("Riga " + blocco.getRigaInizio() + ": Valore 'obbligatorio' non valido ('" + rawObb + "') per il campo comune '" + nome + "'.");
+            return;
+        }
 
-        Campo c = new Campo(nome.trim(), desc.trim(), obbligatorio, tipo);
-        if (dati.getConfigurazioneSistema().aggiungiCampoComune(c)) {
+        String rawTipo = blocco.getValoreOrDefault("tipo", "STRINGA");
+        TipoCampo tipo = parseTipoCampo(rawTipo);
+        if (tipo == null) {
+            esito.aggiungiErrore("Riga " + blocco.getRigaInizio() + ": Tipo di dato sconosciuto ('" + rawTipo + "') per il campo comune '" + nome + "'.");
+            return;
+        }
+
+        Campo c = new Campo(nome.trim(), desc.trim(), obbParsed, tipo);
+        if (dati.aggiungiCampoComune(c)) {
             esito.incrementaCampiComuni();
         } else {
             esito.aggiungiErrore("Riga " + blocco.getRigaInizio() + ": Errore durante l'aggiunta del campo comune '" + nome + "'.");
@@ -127,6 +142,10 @@ public class GestoreImportBatch {
         Categoria categoriaEsistente = dati.getCategoria(nomeCat);
         Categoria cat;
         if (categoriaEsistente == null) {
+            if (dati.isNomeCampoGlobalePresente(nomeCat) || dati.haCampoSpecificoInQualcheCategoria(nomeCat)) {
+                esito.aggiungiAvviso("Riga " + blocco.getRigaInizio() + ": Nome categoria '" + nomeCat + "' già utilizzato da un campo. Categoria ignorata.");
+                return;
+            }
             String descCat = blocco.getValoreOrDefault("descrizione", "");
             cat = new Categoria(nomeCat.trim(), descCat.trim());
             dati.aggiungiCategoria(cat);
@@ -151,10 +170,21 @@ public class GestoreImportBatch {
                 }
 
                 String descCampo = sb.getValoreOrDefault("descrizione", "");
-                boolean obb = Boolean.parseBoolean(sb.getValoreOrDefault("obbligatorio", "false"));
-                TipoCampo tipo = parseTipoCampo(sb.getValoreOrDefault("tipo", "STRINGA"));
+                String rawObb = sb.getValoreOrDefault("obbligatorio", "false");
+                Boolean obbParsed = parseBooleano(rawObb);
+                if (obbParsed == null) {
+                    esito.aggiungiErrore("Riga " + sb.getRigaInizio() + ": Valore 'obbligatorio' non valido ('" + rawObb + "') per il campo specifico '" + nomeCampo + "'.");
+                    continue;
+                }
 
-                Campo cs = new Campo(nomeCampo.trim(), descCampo.trim(), obb, tipo);
+                String rawTipo = sb.getValoreOrDefault("tipo", "STRINGA");
+                TipoCampo tipo = parseTipoCampo(rawTipo);
+                if (tipo == null) {
+                    esito.aggiungiErrore("Riga " + sb.getRigaInizio() + ": Tipo di dato sconosciuto ('" + rawTipo + "') per il campo specifico '" + nomeCampo + "'.");
+                    continue;
+                }
+
+                Campo cs = new Campo(nomeCampo.trim(), descCampo.trim(), obbParsed, tipo);
                 if (cat.aggiungiCampoSpecifico(cs)) {
                     esito.incrementaCampiSpecifici();
                 } else {
@@ -181,7 +211,20 @@ public class GestoreImportBatch {
         }
 
         List<Campo> tuttiCampi = dati.getTuttiICampiCategoria(cat);
+        Set<String> chiaviRiconosciute = new HashSet<>();
+        chiaviRiconosciute.add("categoria");
+        chiaviRiconosciute.add("pubblica_subito");
+        for (Campo c : tuttiCampi) {
+            chiaviRiconosciute.add(c.getNome().toLowerCase());
+        }
+        for (String chiavePresente : blocco.getChiaviAttributi()) {
+            if (!chiaviRiconosciute.contains(chiavePresente)) {
+                esito.aggiungiAvviso("Riga " + blocco.getRigaInizio() + ": Attributo/campo '" + chiavePresente + "' non previsto per la categoria '" + cat.getNome() + "'. Ignorato.");
+            }
+        }
+
         Proposta nuovaProposta = new Proposta(cat, configuratore);
+        boolean erroreFormatoCampo = false;
 
         // Assegnazione valori dai campi definiti nel blocco
         for (Campo c : tuttiCampi) {
@@ -190,8 +233,14 @@ public class GestoreImportBatch {
                 Object parsed = parseValore(c, rawVal.trim(), esito, blocco.getRigaInizio());
                 if (parsed != null) {
                     nuovaProposta.assegnaValore(c, parsed);
+                } else {
+                    erroreFormatoCampo = true;
                 }
             }
+        }
+
+        if (erroreFormatoCampo) {
+            return; // Errore di formato già registrato in esito
         }
 
         // Validazione rigorosa dei vincoli
@@ -201,13 +250,19 @@ public class GestoreImportBatch {
             return;
         }
 
+        String rawPubb = blocco.getValoreOrDefault("pubblica_subito", "false");
+        Boolean pubbParsed = parseBooleano(rawPubb);
+        if (pubbParsed == null) {
+            esito.aggiungiAvviso("Riga " + blocco.getRigaInizio() + ": Valore 'pubblica_subito' non riconosciuto ('" + rawPubb + "'); la proposta resterà valida in sessione.");
+            pubbParsed = false;
+        }
+
         // La proposta è valida!
         esito.incrementaProposteValide();
         esito.aggiungiPropostaValida(nuovaProposta);
 
         // Controllo se è richiesta la pubblicazione immediata in bacheca
-        boolean pubblicaSubito = Boolean.parseBoolean(blocco.getValoreOrDefault("pubblica_subito", "false"));
-        if (pubblicaSubito) {
+        if (pubbParsed) {
             if (nuovaProposta.pubblicaInBacheca(dataRiferimento)) {
                 dati.getBacheca().aggiungiPropostaAperta(nuovaProposta);
                 dati.getArchivioProposte().registraProposta(nuovaProposta);
@@ -231,11 +286,15 @@ public class GestoreImportBatch {
                 case DECIMALE:
                     return Double.parseDouble(raw.replace(',', '.'));
                 case DATA:
-                    return LocalDate.parse(raw, ValoreCampo.FORMATTER_DATA);
+                    return LocalDate.parse(raw, java.time.format.DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(java.time.format.ResolverStyle.STRICT));
                 case ORA:
-                    return LocalTime.parse(raw, ValoreCampo.FORMATTER_ORA);
+                    return LocalTime.parse(raw, java.time.format.DateTimeFormatter.ofPattern("H:m").withResolverStyle(java.time.format.ResolverStyle.STRICT));
                 case BOOLEANO:
-                    return raw.equalsIgnoreCase("true") || raw.equalsIgnoreCase("s") || raw.equalsIgnoreCase("si");
+                    Boolean b = parseBooleano(raw);
+                    if (b == null) {
+                        esito.aggiungiErrore("Riga " + riga + ": Valore booleano '" + raw + "' non valido per il campo '" + c.getNome() + "' (atteso: true/false, si/no, s/n).");
+                    }
+                    return b;
             }
         } catch (NumberFormatException | DateTimeParseException e) {
             esito.aggiungiErrore("Riga " + riga + ": Valore '" + raw + "' non valido per il campo '" + c.getNome() + "' (tipo atteso: " + c.getTipo().getDescrizione() + ").");
@@ -243,15 +302,27 @@ public class GestoreImportBatch {
         return null;
     }
 
+    private Boolean parseBooleano(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+        if (s.equalsIgnoreCase("true") || s.equalsIgnoreCase("s") || s.equalsIgnoreCase("si") || s.equalsIgnoreCase("sì") || s.equalsIgnoreCase("vero")) {
+            return Boolean.TRUE;
+        }
+        if (s.equalsIgnoreCase("false") || s.equalsIgnoreCase("n") || s.equalsIgnoreCase("no") || s.equalsIgnoreCase("falso")) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
     private TipoCampo parseTipoCampo(String s) {
-        if (s == null) return TipoCampo.STRINGA;
-        String val = s.trim().toUpperCase();
+        if (s == null || s.trim().isEmpty()) return null;
+        String val = s.trim();
         for (TipoCampo tc : TipoCampo.values()) {
             if (tc.name().equalsIgnoreCase(val) || tc.getDescrizione().equalsIgnoreCase(val)) {
                 return tc;
             }
         }
-        return TipoCampo.STRINGA;
+        return null;
     }
 
     private List<BloccoBatch> leggiBlocchi(File file, EsitoImportazione esito) {
@@ -307,10 +378,10 @@ public class GestoreImportBatch {
      * Struttura dati interna per rappresentare una sezione o blocco del file batch.
      */
     public static class BloccoBatch {
-        private String tipo;
-        private int rigaInizio;
-        private Map<String, String> attributi;
-        private List<BloccoBatch> sottoBlocchi;
+        private final String tipo;
+        private final int rigaInizio;
+        private final Map<String, String> attributi;
+        private final List<BloccoBatch> sottoBlocchi;
 
         public BloccoBatch(String tipo, int rigaInizio) {
             this.tipo = tipo;
@@ -322,6 +393,7 @@ public class GestoreImportBatch {
         public String getTipo() { return tipo; }
         public int getRigaInizio() { return rigaInizio; }
         public List<BloccoBatch> getSottoBlocchi() { return sottoBlocchi; }
+        public Set<String> getChiaviAttributi() { return Collections.unmodifiableSet(attributi.keySet()); }
 
         public void aggiungiAttributo(String chiave, String valore) {
             attributi.put(chiave.toLowerCase(), valore);

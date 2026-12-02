@@ -1,0 +1,87 @@
+@startuml Stati_Proposta_V3
+scale max 3400 width
+scale max 3400 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  FontColor #1E293B
+  ArrowColor #334155
+
+  BackgroundColor<<NuovoV3>> #DCFCE7
+  BorderColor<<NuovoV3>> #15803D
+  FontColor<<NuovoV3>> #052E16
+  BorderThickness<<NuovoV3>> 2
+
+  BackgroundColor<<ModificatoV3>> #FEF3C7
+  BorderColor<<ModificatoV3>> #D97706
+  FontColor<<ModificatoV3>> #451A03
+  BorderThickness<<ModificatoV3>> 2
+}
+
+legend top left
+  <b>LEGENDA EVOLUZIONE STATI PROPOSTA (V2 -> V3)</b>
+  <back:#F8FAFC>   </back> Stato già presente in V2 (non pubblicato)
+  <back:#FEF3C7>   </back> <b>«ModificatoV3»</b> Stato di V2 con nuove transizioni uscenti in V3
+  <back:#DCFCE7>   </back> <b>«NuovoV3»</b> Nuovo stato persistente introdotto nella Versione 3
+endlegend
+
+title Diagramma degli Stati UML di Proposta - Versione 3
+
+[*] --> INCOMPLETA : new Proposta(cat, autore)\n[cronologiaStati vuota]
+
+state INCOMPLETA {
+  INCOMPLETA : Proposta in compilazione o non conforme ai vincoli
+}
+
+state VALIDA {
+  VALIDA : Vincoli soddisfatti (solo in sessione)
+  VALIDA : cronologiaStati = [(VALIDA, dataOggi)]
+}
+
+state APERTA <<ModificatoV3>> {
+  APERTA : Presente in Bacheca e registrata in ArchivioProposte
+  APERTA : Raccolta adesioni attiva fino alle 23:59 di TermineIscrizione
+  APERTA : [aderenti <= NumeroPartecipanti, iscrizione unica per Fruitore]
+}
+
+state CONFERMATA <<NuovoV3>> {
+  CONFERMATA : Rimossa da Bacheca, conservata in ArchivioProposte
+  CONFERMATA : Elenco aderenti congelato (aderenti == NumeroPartecipanti)
+  CONFERMATA : Inviato Promemoria nello SpazioPersonale degli aderenti
+}
+
+state ANNULLATA <<NuovoV3>> {
+  ANNULLATA : Rimossa da Bacheca, conservata in ArchivioProposte
+  ANNULLATA : Elenco aderenti congelato (aderenti < NumeroPartecipanti)
+  ANNULLATA : Inviata Notifica di cancellazione nello SpazioPersonale
+}
+
+state CONCLUSA <<NuovoV3>> {
+  CONCLUSA : Conservata in ArchivioProposte con storico completo
+  CONCLUSA : Evento regolarmente terminato
+}
+
+INCOMPLETA --> VALIDA : validaVincoli(...) [errori.isEmpty()]
+VALIDA --> INCOMPLETA : modifica campo [errori != empty] /\npubblicaInBacheca [termine <= dataPubb]
+VALIDA --> [*] : logout Configuratore (scarto da sessione)
+INCOMPLETA --> [*] : abbandono compilazione
+
+VALIDA --> APERTA : pubblicaInBacheca(dataPubb)\n[termineIscrizione > dataPubb]\n/ registra TransizioneStato(APERTA, dataPubb)
+
+APERTA --> APERTA : iscriviFruitore(usr, oggi)\n[oggi <= termine && !iscritto && !alCompleto]
+
+APERTA -[#15803D,bold]-> CONFERMATA : <b>[+V3] scadenza mezzanotte TermineIscrizione</b>\n[dataOggi > termine && aderenti == max]\n/ rimuovi da Bacheca, conferma(termine+1),\ninvia Promemoria agli iscritti
+
+APERTA -[#15803D,bold]-> ANNULLATA : <b>[+V3] scadenza mezzanotte TermineIscrizione</b>\n[dataOggi > termine && aderenti < max]\n/ rimuovi da Bacheca, annulla(termine+1),\ninvia Notifica cancellazione agli iscritti
+
+CONFERMATA -[#15803D,bold]-> CONCLUSA : <b>[+V3] giorno successivo a Data conclusiva</b>\n[dataOggi > dataConclusiva]\n/ concludi(dataConclusiva+1)
+
+ANNULLATA --> [*]
+CONCLUSA --> [*]
+
+@enduml

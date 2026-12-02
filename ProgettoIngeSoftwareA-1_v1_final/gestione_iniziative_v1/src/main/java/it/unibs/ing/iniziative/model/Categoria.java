@@ -30,6 +30,7 @@ public class Categoria implements Serializable {
     private String nome;
     private String descrizione;
     private List<Campo> campiSpecifici;
+    private ValidatoreNomeCampo validatoreEsterno;
 
     /**
      * Costruttore per creare una nuova categoria.
@@ -109,19 +110,30 @@ public class Categoria implements Serializable {
     }
 
     /**
+     * Associa un validatore di contesto (es. DatiSistema) per impedire collisioni con campi globali
+     * anche in caso di chiamata diretta su Categoria.
+     */
+    public void setValidatoreNomeCampo(ValidatoreNomeCampo validatoreEsterno) {
+        this.validatoreEsterno = validatoreEsterno;
+    }
+
+    /**
      * Aggiunge un campo specifico alla categoria.
      * 
      * @param campo il campo da aggiungere
-     * @return true se aggiunto con successo, false se già presente o nullo
-     * @pre campo != null
+     * @return true se aggiunto con successo, false se già presente, in collisione o nullo
+     * @post campo == null ==> !result
      * @post result == true ==> haCampoSpecifico(campo.getNome())
      * @post result == false ==> dimensione invariata
      */
     public boolean aggiungiCampoSpecifico(Campo campo) {
         assert checkInvariant() : "Invariante violato prima di aggiungiCampoSpecifico";
-        if (campo == null) return false;
+        if (campo == null || !campo.checkInvariant()) return false;
 
-        if (haCampoSpecifico(campo.getNome())) {
+        if (haCampoSpecifico(campo.getNome()) || nome.equalsIgnoreCase(campo.getNome())) {
+            return false;
+        }
+        if (validatoreEsterno != null && validatoreEsterno.isNomeOccupato(this, campo.getNome())) {
             return false;
         }
 

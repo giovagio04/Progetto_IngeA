@@ -1,0 +1,118 @@
+@startuml CasiUso_Globale_V5
+left to right direction
+scale max 3600 width
+scale max 3600 height
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam nodesep 18
+skinparam ranksep 65
+
+skinparam actor {
+  BackgroundColor #E8F0FE
+  BorderColor #1A73E8
+  FontColor #1F2937
+  FontStyle bold
+}
+
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  ArrowColor #475569
+}
+
+skinparam rectangle {
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+actor "Configuratore" as Cfg
+actor "Fruitore" as Fru
+
+rectangle "Sistema Gestione Iniziative - Diagramma Globale dei Casi d'Uso (V1 - V5)" {
+
+  package "Accesso, Registrazione e Scadenze Automatiche" #F8FAFC {
+    usecase "UC1 - Autenticazione al sistema\n(Back-end / Front-end)" as UC1
+    usecase "UC2 - Scelta credenziali personali\nunivoche Configuratore" as UC2
+    usecase "UC3 - Inizializzazione automatica\ndei Campi Base" as UC3
+    usecase "UC18 - Registrazione nuovo Fruitore\n(credenziali individuali)" as UC18
+    usecase "UC22 - Aggiornamento automatico stati\na scadenza e invio notifiche" as UC22
+    usecase "UC13 - Logout sessione utente\n/ Uscita dall'applicazione" as UC13
+
+    UC1 <.. UC2 : <<extend>>\n[credenziali predefinite]
+    UC1 <.. UC3 : <<extend>>\n[primo avvio assoluto]
+    UC1 ..> UC22 : <<include>>
+    UC18 ..> UC22 : <<include>>
+  }
+
+  package "Back-end: Gestione Campi e Categorie" #F8FAFC {
+    usecase "UC4 - Aggiunta Campo Comune" as UC4
+    usecase "UC5 - Modifica obbligatorietà Campo Comune" as UC5
+    usecase "UC6 - Rimozione Campo Comune" as UC6
+    usecase "UC7 - Creazione Categoria" as UC7
+    usecase "UC8 - Aggiunta Campo Specifico" as UC8
+    usecase "UC9 - Modifica obbligatorietà Campo Specifico" as UC9
+    usecase "UC10 - Rimozione Campo Specifico" as UC10
+    usecase "UC11 - Rimozione Categoria" as UC11
+    usecase "UC12 - Visualizzazione Categorie e Campi\n(Base, Comuni, Specifici)" as UC12
+
+    UC7 <.left. UC8 : <<extend>>\n[inserimento contestuale]
+  }
+
+  package "Back-end: Proposte, Archivio, Ritiro e Batch" #F8FAFC {
+    usecase "UC14 - Creazione e validazione\nProposta di iniziativa" as UC14
+    usecase "UC15 - Pubblicazione Proposta\nin Bacheca e Archivio" as UC15
+    usecase "UC17 - Visualizzazione Archivio Proposte\n(storico stati, date e aderenti)" as UC17
+    usecase "UC25 - Ritiro Proposta aperta o confermata\n(forza maggiore + notifica aderenti)" as UC25
+    usecase "UC26 - Importazione dati back-end\nin modalità batch da file di input" as UC26
+
+    UC14 <.left. UC15 : <<extend>>\n[pubblicazione immediata]
+    UC25 ..> UC22 : <<include>>
+  }
+
+  package "Bacheca Condivisa" #F8FAFC {
+    usecase "UC16 - Visualizzazione Bacheca\nper Categoria" as UC16
+  }
+
+  package "Front-end: Adesioni, Disdette e Spazio Personale" #F8FAFC {
+    usecase "UC19 - Adesione a una Proposta aperta" as UC19
+    usecase "UC24 - Disdetta iscrizione da una\nProposta aperta" as UC24
+    usecase "UC20 - Visualizzazione proprie iscrizioni" as UC20
+    usecase "UC21 - Consultazione Spazio Personale\n(lettura notifiche)" as UC21
+    usecase "UC23 - Cancellazione selettiva\nnotifiche ricevute" as UC23
+
+    UC21 <.. UC23 : <<extend>>\n[cancellazione per #ID]
+  }
+}
+
+Cfg -- UC1
+Cfg -- UC4
+Cfg -- UC5
+Cfg -- UC6
+Cfg -- UC7
+Cfg -- UC8
+Cfg -- UC9
+Cfg -- UC10
+Cfg -- UC11
+Cfg -- UC12
+Cfg -- UC14
+Cfg -- UC15
+Cfg -- UC17
+Cfg -- UC25
+Cfg -- UC26
+Cfg -- UC16
+Cfg -- UC13
+
+Fru -- UC18
+Fru -- UC1
+Fru -- UC16
+Fru -- UC19
+Fru -- UC24
+Fru -- UC20
+Fru -- UC21
+Fru -- UC13
+
+@enduml

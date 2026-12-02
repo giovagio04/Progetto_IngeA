@@ -1,0 +1,111 @@
+@startuml CasiUso_V2
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam nodesep 24
+skinparam ranksep 65
+
+skinparam actor {
+  BackgroundColor #E8F0FE
+  BorderColor #1A73E8
+  FontColor #1F2937
+  FontStyle bold
+}
+
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  FontColor #334155
+  ArrowColor #475569
+  BackgroundColor<<NuovoV2>> #DCFCE7
+  BorderColor<<NuovoV2>> #15803D
+  FontColor<<NuovoV2>> #052E16
+  BorderThickness<<NuovoV2>> 2
+  BackgroundColor<<ModificatoV2>> #FEF3C7
+  BorderColor<<ModificatoV2>> #D97706
+  FontColor<<ModificatoV2>> #78350F
+  BorderThickness<<ModificatoV2>> 2
+}
+
+skinparam rectangle {
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  FontColor #78350F
+  FontSize 11
+}
+
+legend top left
+  <b>LEGENDA EVOLUZIONE (V1 -> V2)</b>
+  <back:#F8FAFC>   </back> Caso d'uso ereditato invariato da V1
+  <back:#FEF3C7>   </back> <b>«ModificatoV2»</b> Integrato rispetto a V1
+  <back:#DCFCE7>   </back> <b>«NuovoV2»</b> Introdotto nella Versione 2
+endlegend
+
+actor "Configuratore" as Cfg
+
+rectangle "Sistema Gestione Iniziative - Back-end (Versione 2)" {
+
+  package "Accesso e Inizializzazione (da V1)" #F8FAFC {
+    usecase "UC1 - Autenticazione\nal back-end" as UC1
+    usecase "UC2 - Scelta credenziali\npersonali univoche" as UC2
+    usecase "UC3 - Inizializzazione automatica\ndei Campi Base" as UC3
+
+    UC1 <.. UC2 : <<extend>>\n[credenziali predefinite]
+    UC1 <.. UC3 : <<extend>>\n[primo avvio assoluto]
+  }
+
+  package "Gestione Campi Comuni (da V1)" #F8FAFC {
+    usecase "UC4 - Aggiunta\nCampo Comune" as UC4
+    usecase "UC5 - Modifica obbligatorietà\nCampo Comune" as UC5
+    usecase "UC6 - Rimozione\nCampo Comune" as UC6
+  }
+
+  package "Gestione Categorie e Campi Specifici (da V1)" #F8FAFC {
+    usecase "UC7 - Creazione\nCategoria" as UC7
+    usecase "UC8 - Aggiunta\nCampo Specifico" as UC8
+    usecase "UC9 - Modifica obbligatorietà\nCampo Specifico" as UC9
+    usecase "UC10 - Rimozione\nCampo Specifico" as UC10
+    usecase "UC11 - Rimozione\nCategoria" as UC11
+
+    UC7 <.left. UC8 : <<extend>>\n[inserimento contestuale]
+  }
+
+  package "Gestione Proposte e Bacheca [NUOVO IN V2]" #F0FDF4 {
+    usecase "UC14 - Creazione e validazione\nProposta di iniziativa" as UC14 <<NuovoV2>>
+    usecase "UC15 - Pubblicazione Proposta\nvalida in Bacheca" as UC15 <<NuovoV2>>
+    usecase "UC16 - Visualizzazione Bacheca\nper Categoria" as UC16 <<NuovoV2>>
+
+    UC14 <.left. UC15 : <<extend>>\n[pubblicazione immediata]
+  }
+
+  package "Consultazione Struttura e Sessione" #F8FAFC {
+    usecase "UC12 - Visualizzazione Categorie\ne Campi (Base, Comuni, Specifici)" as UC12
+    usecase "UC13 - Chiusura sessione e uscita\n(scarto proposte non pubblicate)" as UC13 <<ModificatoV2>>
+  }
+}
+
+Cfg -- UC1
+Cfg -- UC4
+Cfg -- UC5
+Cfg -- UC6
+Cfg -- UC7
+Cfg -- UC8
+Cfg -- UC9
+Cfg -- UC10
+Cfg -- UC11
+Cfg -- UC14
+Cfg -- UC15
+Cfg -- UC16
+Cfg -- UC12
+Cfg -- UC13
+
+@enduml

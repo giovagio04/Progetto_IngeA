@@ -81,6 +81,18 @@ public class ConfigurazioneController {
         return dati.getConfigurazioneSistema().fissaCampiBase(campi);
     }
 
+    /**
+     * Inizializza e fissa automaticamente gli 8 campi base obbligatori stabiliti dalla specifica.
+     * @return true se fissati con successo, false se già impostati in precedenza
+     */
+    public boolean inizializzaCampiBasePredefiniti() {
+        if (dati.getConfigurazioneSistema().isCampiBaseImpostati()) {
+            return false;
+        }
+        dati.getConfigurazioneSistema().inizializzaCampiBasePredefiniti();
+        return dati.getConfigurazioneSistema().isCampiBaseImpostati();
+    }
+
     public List<Campo> getCampiBase() {
         return dati.getConfigurazioneSistema().getCampiBase();
     }
@@ -113,11 +125,11 @@ public class ConfigurazioneController {
         if (nome == null || nome.trim().isEmpty() || tipo == null) {
             return false;
         }
-        if (haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome)) {
+        if (haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome) || esisteCategoria(nome)) {
             return false;
         }
         Campo nuovo = new Campo(nome, descrizione, obbligatorio, tipo);
-        return dati.getConfigurazioneSistema().aggiungiCampoComune(nuovo);
+        return dati.aggiungiCampoComune(nuovo);
     }
 
     public boolean rimuoviCampoComune(String nome) {
@@ -148,7 +160,8 @@ public class ConfigurazioneController {
     }
 
     public boolean creaCategoria(String nome, String descrizione) {
-        if (nome == null || nome.trim().isEmpty() || esisteCategoria(nome)) {
+        if (nome == null || nome.trim().isEmpty() || esisteCategoria(nome)
+                || haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome)) {
             return false;
         }
         Categoria c = new Categoria(nome, descrizione);
@@ -206,6 +219,10 @@ public class ConfigurazioneController {
         return Collections.unmodifiableList(proposteValideInSessione);
     }
 
+    public void svuotaProposteInSessione() {
+        proposteValideInSessione.clear();
+    }
+
     public List<String> validaERegistraPropostaInSessione(Proposta proposta, LocalDate dataRiferimento) {
         if (proposta == null) {
             return List.of("Proposta nulla.");
@@ -227,6 +244,7 @@ public class ConfigurazioneController {
     public boolean pubblicaPropostaInBacheca(Proposta proposta, LocalDate dataPubblicazione) {
         if (proposta == null) return false;
         if (!proposta.pubblicaInBacheca(dataPubblicazione)) {
+            proposteValideInSessione.remove(proposta);
             return false;
         }
         boolean aggiunta = dati.getBacheca().aggiungiPropostaAperta(proposta);
@@ -253,8 +271,8 @@ public class ConfigurazioneController {
         return dati.getArchivioProposte();
     }
 
-    public void aggiornaStatiEScadenze(LocalDate dataOggi) {
-        dati.aggiornaStatiEScadenze(dataOggi);
+    public boolean aggiornaStatiEScadenze(LocalDate dataOggi) {
+        return dati.aggiornaStatiEScadenze(dataOggi);
     }
 
     /**

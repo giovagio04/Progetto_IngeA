@@ -1,0 +1,119 @@
+@startuml CasiUso_V4
+left to right direction
+scale max 3600 width
+scale max 3600 height
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam nodesep 20
+skinparam ranksep 65
+
+skinparam actor {
+  BackgroundColor #E8F0FE
+  BorderColor #1A73E8
+  FontColor #1F2937
+  FontStyle bold
+}
+
+skinparam usecase {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  FontColor #334155
+  ArrowColor #475569
+
+  BackgroundColor<<NuovoV4>> #DCFCE7
+  BorderColor<<NuovoV4>> #15803D
+  FontColor<<NuovoV4>> #052E16
+  BorderThickness<<NuovoV4>> 2
+
+  BackgroundColor<<ModificatoV4>> #FEF3C7
+  BorderColor<<ModificatoV4>> #D97706
+  FontColor<<ModificatoV4>> #78350F
+  BorderThickness<<ModificatoV4>> 2
+}
+
+skinparam rectangle {
+  BorderColor #1E293B
+  FontColor #0F172A
+}
+
+legend top left
+  <b>LEGENDA EVOLUZIONE CASI D'USO (V3 -> V4)</b>
+  <back:#F8FAFC>   </back> Elemento ereditato invariato da V1 / V2 / V3
+  <back:#FEF3C7>   </back> <b>«ModificatoV4»</b> Caso d'uso di V3 integrato nella Versione 4
+  <back:#DCFCE7>   </back> <b>«NuovoV4»</b> Nuovo Caso d'uso introdotto nella Versione 4
+endlegend
+
+actor "Configuratore" as Cfg
+actor "Fruitore" as Fru
+
+rectangle "Sistema Gestione Iniziative - Back-end & Front-end (Versione 4)" {
+
+  package "Ingresso, Autenticazione e Scadenze (da V1-V3)" #F8FAFC {
+    usecase "UC1 - Autenticazione al sistema\n(Back-end / Front-end)" as UC1
+    usecase "UC2 - Scelta credenziali personali\nunivoche Configuratore" as UC2
+    usecase "UC3 - Inizializzazione automatica\ndei Campi Base" as UC3
+    usecase "UC18 - Registrazione nuovo Fruitore" as UC18
+    usecase "UC22 - Aggiornamento automatico stati\na scadenza e invio notifiche" as UC22
+    usecase "UC13 - Logout sessione utente\n/ Uscita dall'applicazione" as UC13
+
+    UC1 <.. UC2 : <<extend>>\n[credenziali predefinite]
+    UC1 <.. UC3 : <<extend>>\n[primo avvio assoluto]
+    UC1 ..> UC22 : <<include>>
+    UC18 ..> UC22 : <<include>>
+  }
+
+  package "Back-end Configuratore: Struttura (da V1)" #F8FAFC {
+    usecase "UC4..UC6 - Gestione Campi Comuni\n(Aggiunta, Obbligatorietà, Rimozione)" as UC4_6
+    usecase "UC7..UC11 - Gestione Categorie\ne Campi Specifici" as UC7_11
+    usecase "UC12 - Visualizzazione Categorie\ne Campi (Base, Comuni, Specifici)" as UC12
+  }
+
+  package "Back-end Configuratore: Proposte, Archivio e Ritiro" #F8FAFC {
+    usecase "UC14 - Creazione e validazione\nProposta di iniziativa" as UC14
+    usecase "UC15 - Pubblicazione Proposta\nin Bacheca e Archivio" as UC15
+    usecase "UC17 - Visualizzazione Archivio Proposte\n(incluse proposte RITIRATE)" as UC17 <<ModificatoV4>>
+    usecase "UC25 - Ritiro Proposta aperta o confermata\n(forza maggiore + notifica aderenti)" as UC25 <<NuovoV4>>
+
+    UC14 <.left. UC15 : <<extend>>\n[pubblicazione immediata]
+    UC25 ..> UC22 : <<include>>
+  }
+
+  package "Bacheca Condivisa (da V2-V3)" #F8FAFC {
+    usecase "UC16 - Visualizzazione Bacheca\nper Categoria" as UC16
+  }
+
+  package "Front-end Fruitore (esteso in V4)" #F0FDF4 {
+    usecase "UC19 - Adesione a una Proposta aperta\n(inclusa re-iscrizione dopo disdetta)" as UC19 <<ModificatoV4>>
+    usecase "UC24 - Disdetta iscrizione da una\nProposta aperta (entro 23:59 termine)" as UC24 <<NuovoV4>>
+    usecase "UC20 - Visualizzazione\nproprie iscrizioni" as UC20
+    usecase "UC21 - Consultazione Spazio Personale\n(incluse notifiche di ritiro)" as UC21 <<ModificatoV4>>
+    usecase "UC23 - Cancellazione selettiva\nnotifiche ricevute" as UC23
+
+    UC21 <.. UC23 : <<extend>>\n[cancellazione per #ID]
+  }
+}
+
+Cfg -- UC1
+Cfg -- UC4_6
+Cfg -- UC7_11
+Cfg -- UC12
+Cfg -- UC14
+Cfg -- UC15
+Cfg -- UC17
+Cfg -- UC25
+Cfg -- UC16
+Cfg -- UC13
+
+Fru -- UC18
+Fru -- UC1
+Fru -- UC16
+Fru -- UC19
+Fru -- UC24
+Fru -- UC20
+Fru -- UC21
+Fru -- UC13
+
+@enduml

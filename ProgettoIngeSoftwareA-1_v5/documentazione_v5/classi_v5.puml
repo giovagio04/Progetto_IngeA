@@ -1,0 +1,244 @@
+@startuml Classi_V5
+set namespaceSeparator none
+top to bottom direction
+scale max 3600 width
+scale max 3600 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam nodesep 26
+skinparam ranksep 36
+skinparam padding 2
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #475569
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  HeaderBackgroundColor #E2E8F0
+  FontColor #334155
+  ArrowColor #475569
+
+  BackgroundColor<<NuovoV5>> #DCFCE7
+  BorderColor<<NuovoV5>> #15803D
+  HeaderBackgroundColor<<NuovoV5>> #BBF7D0
+  FontColor<<NuovoV5>> #052E16
+  BorderThickness<<NuovoV5>> 2
+
+  BackgroundColor<<ModificatoV5>> #FEF3C7
+  BorderColor<<ModificatoV5>> #D97706
+  HeaderBackgroundColor<<ModificatoV5>> #FDE68A
+  FontColor<<ModificatoV5>> #451A03
+  BorderThickness<<ModificatoV5>> 2
+}
+
+legend top left
+  <b>LEGENDA EVOLUZIONE DIAGRAMMA DELLE CLASSI (V4 -> V5 : da 26 a 28 tipi)</b>
+  <back:#F8FAFC>   </back> Classe / Interfaccia / Enum ereditato invariato da V1–V4 (24 tipi)
+  <back:#FEF3C7>   </back> <b>«ModificatoV5»</b> Classe di V4 estesa in V5 (2 tipi, aggiunte marcate <b>[+V5]</b>)
+  <back:#DCFCE7>   </back> <b>«NuovoV5»</b> Nuova Classe introdotta nella Versione 5 (2 tipi nel package batch)
+  <color:#15803D><b>━━▶</b></color> Nuova relazione / dipendenza introdotta in V5
+endlegend
+
+package "it.unibs.ing.iniziative" {
+  class Main {
+    + {static} main(args : String[]) : void
+  }
+}
+
+package "it.unibs.ing.iniziative.ui (Presentation Layer)" {
+  class MenuConfiguratore <<ModificatoV5>> {
+    - controller : ConfigurazioneController {final}
+    - autore : Configuratore {final}
+    --
+    + eseguiCaricamentoCampiBaseAutomatico() : void
+    + esegui() : void
+    - <b>[+V5] importaDatiBatch() : void</b>
+    - ritiraPropostaForzaMaggiore() : void
+    - visualizzaArchivioInterattivo() : void
+    - creaNuovaProposta() : void
+    - gestisciProposteSessione() : void
+    - visualizzaBachecaInterattiva() : void
+    - menuGestioneStruttura() : void
+  }
+
+  class MenuFruitore {
+    - controller : ConfigurazioneController {final}
+    - fruitore : Fruitore {final}
+    + esegui() : void
+  }
+
+  class InputDati
+  class MyMenu
+}
+
+package "it.unibs.ing.iniziative.controller (Application Layer)" {
+  class ConfigurazioneController <<ModificatoV5>> {
+    - dati : DatiSistema {final}
+    - proposteValideInSessione : List<Proposta> {final}
+    --
+    + login(usr : String, pwd : String) : Utente
+    + registraFruitore(usr : String, pwd : String) : Fruitore
+    + svuotaProposteInSessione() : void
+    + validaERegistraPropostaInSessione(p : Proposta, dataRif : LocalDate) : List<String>
+    + pubblicaPropostaInBacheca(p : Proposta, dataPubb : LocalDate) : boolean
+    + aggiornaStatiEScadenze(dataOggi : LocalDate) : boolean
+    + iscriviFruitoreAProposta(p : Proposta, usr : String, data : LocalDate) : String
+    + disdiciIscrizioneFruitore(p : Proposta, usr : String, data : LocalDate) : String
+    + ritiraProposta(p : Proposta, dataRitiro : LocalDate, motivo : String) : boolean
+    + <b>[+V5] importaDaFileBatch(file : File, autore : Configuratore, dataRif : LocalDate) : EsitoImportazione</b>
+    + salvaDati() : void
+  }
+}
+
+package "it.unibs.ing.iniziative.batch [NUOVO IN V5]" #F0FDF4 {
+  class GestoreImportBatch <<NuovoV5>> {
+    - dati : DatiSistema {final}
+    - configuratore : Configuratore {final}
+    --
+    + GestoreImportBatch(dati : DatiSistema, cfg : Configuratore)
+    + checkInvariant() : boolean
+    + importaDaFile(file : File, dataRiferimento : LocalDate) : EsitoImportazione
+    - elaboraCampoComune(b : BloccoDati, esito : EsitoImportazione) : void
+    - elaboraCategoria(b : BloccoDati, esito : EsitoImportazione) : Categoria
+    - elaboraCampoSpecifico(b : BloccoDati, catCorr : Categoria, esito : EsitoImportazione) : void
+    - elaboraProposta(b : BloccoDati, dataRif : LocalDate, esito : EsitoImportazione) : void
+    - parseValore(c : Campo, raw : String, esito : EsitoImportazione, riga : int) : Object
+    - parseBooleano(raw : String) : Boolean
+  }
+
+  class EsitoImportazione <<NuovoV5>> {
+    - campiComuniImportati : int
+    - categorieImportate : int
+    - campiSpecificiImportati : int
+    - proposteValideCreate : int
+    - propostePubblicateInBacheca : int
+    - nuoveProposteValide : List<Proposta>
+    - errori : List<String>
+    - avvisi : List<String>
+    --
+    + EsitoImportazione()
+    + checkInvariant() : boolean
+    + incrementaCampiComuni() : void
+    + incrementaCategorie() : void
+    + incrementaCampiSpecifici() : void
+    + incrementaProposteValide() : void
+    + incrementaPropostePubblicate() : void
+    + aggiungiPropostaValida(p : Proposta) : void
+    + aggiungiErrore(err : String) : void
+    + aggiungiAvviso(avv : String) : void
+    + getNuoveProposteValide() : List<Proposta>
+    + haErrori() : boolean
+    + stampaReport() : void
+  }
+}
+
+package "it.unibs.ing.iniziative.storage (Persistence Layer)" {
+  class DatiSistema {
+    - gestoreUtenti : GestoreUtenti
+    - configurazioneSistema : ConfigurazioneSistema
+    - categorie : List<Categoria>
+    - bacheca : Bacheca
+    - archivioProposte : ArchivioProposte
+    --
+    + checkInvariant() : boolean
+    + aggiornaStatiEScadenze(dataOggi : LocalDate) : boolean
+    + ritiraProposta(p : Proposta, dataRitiro : LocalDate, motivo : String) : boolean
+  }
+
+  class GestorePersistenza {
+    + {static} salvaDati(dati : DatiSistema) : void
+    + {static} caricaDati() : DatiSistema
+  }
+}
+
+package "it.unibs.ing.iniziative.model (Domain Layer - Invariato da V4)" {
+  abstract class Utente
+  class Configuratore
+  class Fruitore
+  class SpazioPersonale
+  class Notifica
+  class GestoreUtenti
+  class ConfigurazioneSistema
+  interface ValidatoreNomeCampo <<interface>>
+  class Categoria
+  class Campo
+  enum TipoCampo <<enumeration>>
+  enum RuoloCampoBase <<enumeration>>
+  class Bacheca
+  class ArchivioProposte
+  class Proposta
+  class ValoreCampo
+  enum StatoProposta <<enumeration>>
+  class TransizioneStato
+}
+
+Main ..> GestorePersistenza : <<use>>
+Main ..> ConfigurazioneController : <<create>>
+Main ..> MenuConfiguratore : <<create>>
+Main ..> MenuFruitore : <<create>>
+
+MenuConfiguratore "1" --> "1" ConfigurazioneController : controller
+MenuConfiguratore "0..*" --> "1" Configuratore : autore
+MenuConfiguratore ..> MyMenu : <<use>>
+MenuConfiguratore ..> InputDati : <<use>>
+MenuConfiguratore .[#15803D,bold].> EsitoImportazione : <color:#15803D><<use>> [+V5]</color>
+
+MenuFruitore "1" --> "1" ConfigurazioneController : controller
+MenuFruitore "0..*" --> "1" Fruitore : fruitore
+MenuFruitore ..> MyMenu : <<use>>
+MenuFruitore ..> InputDati : <<use>>
+
+ConfigurazioneController "1" --> "1" DatiSistema : dati
+ConfigurazioneController "1" o-- "0..*" Proposta : proposteValideInSessione
+ConfigurazioneController ..> GestorePersistenza : <<use>>
+ConfigurazioneController .[#15803D,bold].> GestoreImportBatch : <color:#15803D><<create>> [+V5]</color>
+ConfigurazioneController .[#15803D,bold].> EsitoImportazione : <color:#15803D><<use>> [+V5]</color>
+
+GestoreImportBatch "1" -[#15803D,bold]-> "1" DatiSistema : <color:#15803D>dati</color>
+GestoreImportBatch "1" -[#15803D,bold]-> "1" Configuratore : <color:#15803D>configuratore</color>
+GestoreImportBatch .[#15803D,bold].> EsitoImportazione : <color:#15803D><<create>></color>
+EsitoImportazione "1" o-[#15803D,bold]- "0..*" Proposta : <color:#15803D>nuoveProposteValide</color>
+
+GestorePersistenza ..> DatiSistema
+DatiSistema ..|> ValidatoreNomeCampo
+DatiSistema "1" *-- "1" GestoreUtenti
+DatiSistema "1" *-- "1" ConfigurazioneSistema
+DatiSistema "1" *-- "0..*" Categoria
+DatiSistema "1" *-- "1" Bacheca
+DatiSistema "1" *-- "1" ArchivioProposte
+
+Utente <|-- Configuratore
+Utente <|-- Fruitore
+Fruitore "1" *-- "1" SpazioPersonale
+SpazioPersonale "1" *-- "0..*" Notifica
+GestoreUtenti "1" *-- "1..*" Utente
+
+ConfigurazioneSistema "1" *-- "0..8" Campo : campiBase
+ConfigurazioneSistema "1" *-- "0..*" Campo : campiComuni
+ConfigurazioneSistema ..> RuoloCampoBase : <<use>>
+
+Categoria "1" *-- "0..*" Campo : campiSpecifici
+Categoria "0..*" --> "0..1" ValidatoreNomeCampo
+Campo "*" --> "1" TipoCampo
+RuoloCampoBase "*" --> "1" TipoCampo
+
+Bacheca "1" o-- "0..*" Proposta
+ArchivioProposte "1" o-- "0..*" Proposta
+Proposta "*" --> "1" Categoria
+Proposta "*" --> "1" Configuratore
+Proposta "*" --> "1" StatoProposta
+Proposta "1" *-- "0..*" ValoreCampo
+ValoreCampo "*" *-- "1" Campo
+Proposta "1" *-- "0..*" TransizioneStato
+TransizioneStato "*" --> "1" StatoProposta
+
+@enduml

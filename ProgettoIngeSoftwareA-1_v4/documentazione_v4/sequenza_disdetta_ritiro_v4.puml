@@ -1,0 +1,86 @@
+@startuml Sequenza_DisdettaRitiro_V4
+scale max 3500 width
+scale max 3500 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam sequenceMessageAlign center
+
+actor "Fruitore" as Fru
+actor "Configuratore" as Cfg
+participant "menuFru : MenuFruitore" as MF #FEF3C7
+participant "menuCfg : MenuConfiguratore" as MC #FEF3C7
+participant "ctrl : ConfigurazioneController" as Ctrl #FEF3C7
+participant "dati : DatiSistema" as DS #FEF3C7
+participant "bacheca : Bacheca" as Bac #F8FAFC
+participant "archivio : ArchivioProposte" as Arc #FEF3C7
+participant "p : Proposta" as Prop #FEF3C7
+participant "spazio : SpazioPersonale" as SP #F8FAFC
+participant "GestorePersistenza" as GP #F8FAFC
+
+== Flusso A: Disdetta Iscrizione Fruitore (UC24) ==
+Fru -> MF : seleziona "Disdici Iscrizione a una Proposta Aperta"
+activate MF
+MF -> Ctrl : disdiciIscrizioneFruitore(p, usr, oggi)
+activate Ctrl
+Ctrl -> Prop : disdiciFruitore(usr, oggi)
+activate Prop
+note right of Prop
+  Verifica:
+  1. stato == APERTA
+  2. oggi <= termineIscrizione (<= 23:59)
+  3. isIscritto(usr)
+end note
+Prop -> Prop : usernameAderenti.remove(usr)
+Prop --> Ctrl : null (disdetta eseguita)
+deactivate Prop
+Ctrl --> MF : null
+deactivate Ctrl
+MF -> Ctrl : salvaDati()
+Ctrl -> GP : salvaDati(dati)
+MF --> Fru : "[SUCCESSO] Iscrizione cancellata (re-iscrizione ammessa entro termine)"
+deactivate MF
+
+== Flusso B: Ritiro Proposta per Forza Maggiore dal Configuratore (UC25) ==
+Cfg -> MC : seleziona "Ritira Proposta Aperta o Confermata"
+activate MC
+MC -> Ctrl : getProposteRitirabili(oggi)
+activate Ctrl
+Ctrl -> Bac : getProposteAperte()
+Ctrl -> Arc : getProposteRitirabili(oggi)
+Ctrl --> MC : lista proposte con isRitirabile(oggi) == true
+deactivate Ctrl
+
+Cfg -> MC : seleziona proposta p, motivazione opzionale e conferma (S)
+MC -> Ctrl : ritiraProposta(p, oggi, motivo)
+activate Ctrl
+Ctrl -> DS : ritiraProposta(p, oggi, motivo)
+activate DS
+DS -> DS : aggiornaStatiEScadenze(oggi)
+DS -> Prop : isRitirabile(oggi)\n[stato in {APERTA, CONFERMATA} && oggi < Data]
+Prop --> DS : true
+DS -> Arc : registraProposta(p)
+opt p.getStato() == APERTA
+  DS -> Bac : rimuoviProposta(p)
+end
+DS -> Prop : ritira(oggi)
+activate Prop
+Prop -> Prop : stato = RITIRATA\ncronologiaStati.add(RITIRATA, oggi)\n[elenco aderenti congelato]
+Prop --> DS : true
+deactivate Prop
+
+loop per ogni usr in p.getUsernameAderenti()
+  DS -> SP : aggiungiNotifica(testoRitiro + motivo, oggi)
+end
+
+DS --> Ctrl : true
+deactivate DS
+Ctrl --> MC : true
+deactivate Ctrl
+MC -> Ctrl : salvaDati()
+Ctrl -> GP : salvaDati(dati)
+MC --> Cfg : "[SUCCESSO] Proposta RITIRATA e aderenti notificati!"
+deactivate MC
+
+@enduml

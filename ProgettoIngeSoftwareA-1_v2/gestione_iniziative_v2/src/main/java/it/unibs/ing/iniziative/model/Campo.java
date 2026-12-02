@@ -4,7 +4,7 @@ import java.io.Serializable;
 import java.util.Objects;
 
 /**
- * Definisce la struttura di un campo (Base, Comune o Specifico).
+ * Definisce i metadati di un campo (Base, Comune o Specifico).
  * 
  * Invarianti di classe:
  * - Il nome non deve essere nullo né vuoto.
@@ -18,35 +18,17 @@ import java.util.Objects;
 public class Campo implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    private String nome;
+    private final String nome;
     private String descrizione;
     private boolean obbligatorio;
-    private TipoCampo tipo;
-    private String valore;
+    private final TipoCampo tipo;
+    private final boolean immutabile;
 
-    /**
-     * Costruttore per creare un nuovo campo (senza valore preimpostato).
-     * 
-     * @pre nome != null && !nome.trim().isEmpty()
-     * @pre tipo != null
-     * @post getNome().equals(nome.trim())
-     * @post getTipo() == tipo
-     * @post isObbligatorio() == obbligatorio
-     */
     public Campo(String nome, String descrizione, boolean obbligatorio, TipoCampo tipo) {
-        this(nome, descrizione, obbligatorio, tipo, null);
+        this(nome, descrizione, obbligatorio, tipo, false);
     }
 
-    /**
-     * Costruttore per creare un nuovo campo con valore associato (compilazione).
-     * 
-     * @pre nome != null && !nome.trim().isEmpty()
-     * @pre tipo != null
-     * @post getNome().equals(nome.trim())
-     * @post getTipo() == tipo
-     * @post isObbligatorio() == obbligatorio
-     */
-    public Campo(String nome, String descrizione, boolean obbligatorio, TipoCampo tipo, String valore) {
+    public Campo(String nome, String descrizione, boolean obbligatorio, TipoCampo tipo, boolean immutabile) {
         assert nome != null && !nome.trim().isEmpty() : "Precondizione violata: il nome del campo non può essere vuoto";
         assert tipo != null : "Precondizione violata: il tipo del campo non può essere nullo";
 
@@ -54,15 +36,18 @@ public class Campo implements Serializable {
         this.descrizione = (descrizione != null) ? descrizione.trim() : "";
         this.obbligatorio = obbligatorio;
         this.tipo = tipo;
-        this.valore = (valore != null) ? valore.trim() : null;
+        this.immutabile = immutabile;
 
         assert checkInvariant() : "Invariante di classe violato in Campo";
     }
 
-    /**
-     * Verifica l'invariante di classe.
-     * @return true se l'invariante è rispettato, false altrimenti.
-     */
+    public Campo asImmutabile() {
+        if (this.immutabile) {
+            return this;
+        }
+        return new Campo(this.nome, this.descrizione, this.obbligatorio, this.tipo, true);
+    }
+
     public boolean checkInvariant() {
         return nome != null && !nome.trim().isEmpty()
                 && tipo != null
@@ -85,39 +70,24 @@ public class Campo implements Serializable {
         return tipo; 
     }
 
-    public String getValore() {
-        return valore;
+    public boolean isImmutabile() {
+        return immutabile;
     }
 
-    public void setValore(String valore) {
-        this.valore = (valore != null) ? valore.trim() : null;
-    }
-
-    public boolean isCompilato() {
-        return valore != null && !valore.trim().isEmpty();
-    }
-
-    /**
-     * Modifica la descrizione del campo.
-     * 
-     * @pre checkInvariant()
-     * @post checkInvariant()
-     */
     public void setDescrizione(String descrizione) {
         assert checkInvariant() : "Invariante violato prima di setDescrizione";
+        if (this.immutabile) {
+            throw new UnsupportedOperationException("Impossibile modificare un campo immutabile ('" + nome + "').");
+        }
         this.descrizione = (descrizione != null) ? descrizione.trim() : "";
         assert checkInvariant() : "Invariante violato dopo setDescrizione";
     }
 
-    /**
-     * Modifica l'obbligatorietà del campo.
-     * 
-     * @pre checkInvariant()
-     * @post isObbligatorio() == obbligatorio
-     * @post checkInvariant()
-     */
     public void setObbligatorio(boolean obbligatorio) {
         assert checkInvariant() : "Invariante violato prima di setObbligatorio";
+        if (this.immutabile) {
+            throw new UnsupportedOperationException("Impossibile modificare l'obbligatorietà di un campo immutabile ('" + nome + "').");
+        }
         this.obbligatorio = obbligatorio;
         assert isObbligatorio() == obbligatorio : "Postcondizione violata: obbligatorietà non aggiornata";
         assert checkInvariant() : "Invariante violato dopo setObbligatorio";
@@ -128,7 +98,7 @@ public class Campo implements Serializable {
         if (this == o) return true;
         if (o == null || getClass() != o.getClass()) return false;
         Campo campo = (Campo) o;
-        return nome.equalsIgnoreCase(campo.nome); // I nomi identificano univocamente il campo
+        return nome.equalsIgnoreCase(campo.nome);
     }
 
     @Override
@@ -136,13 +106,19 @@ public class Campo implements Serializable {
         return Objects.hash(nome.toLowerCase());
     }
 
+    public String toStringSenzaDescrizione() {
+        return String.format("%s [%s, %s]",
+                nome,
+                tipo != null ? tipo.getDescrizione() : "N/D",
+                obbligatorio ? "Obbligatorio" : "Facoltativo");
+    }
+
     @Override
     public String toString() {
-        return String.format("%s [%s, %s]%s%s",
+        return String.format("%s [%s, %s]%s",
                 nome,
                 tipo != null ? tipo.getDescrizione() : "N/D",
                 obbligatorio ? "Obbligatorio" : "Facoltativo",
-                (!descrizione.isEmpty() ? " - " + descrizione : ""),
-                (valore != null && !valore.isEmpty() ? " (Valore: " + valore + ")" : ""));
+                (!descrizione.isEmpty() ? " - " + descrizione : ""));
     }
 }

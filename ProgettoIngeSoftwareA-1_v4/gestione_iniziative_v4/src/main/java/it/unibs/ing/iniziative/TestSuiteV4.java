@@ -439,17 +439,9 @@ public class TestSuiteV4 {
                     "1",
                     "config", "config",
                     "admin_v4", "pass_v4",
-                    // 8 campi base primo avvio:
-                    "Titolo Base",
-                    "10",
-                    strTermine,
-                    "Centro Sportivo",
-                    strDataInizio,
-                    "18:00",
-                    "5.00",
-                    strDataFine,
-                    // Menu Configuratore: crea categoria Sport
-                    "1", "3", "2", "Sport", "Tennis", "n", "0", "0",
+                    // Al primo avvio gli 8 campi base vengono caricati automaticamente
+                    // Menu Configuratore: visualizza campi base e crea categoria Sport
+                    "1", "1", "3", "2", "Sport", "Tennis", "n", "0", "0",
                     // Menu Configuratore: crea proposta "Torneo Tennis" e pubblica subito
                     "2", "1",
                     "Torneo Tennis",
@@ -460,6 +452,7 @@ public class TestSuiteV4 {
                     "16:00",
                     "15.00",
                     strDataFine,
+                    "n", // Nessuna modifica al riepilogo finale
                     "s",
                     // Esci da Menu Configuratore
                     "0",
@@ -488,7 +481,9 @@ public class TestSuiteV4 {
             Main.main(new String[0]);
 
             String output = baos.toString(StandardCharsets.UTF_8);
-            asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE"), "Eseguito wizard 8 campi base");
+            asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE"), "Caricamento automatico 8 campi base");
+            asserisci(output.contains("Campi base caricati e salvati in modo persistente con successo!"), "Salvataggio campi base");
+            asserisci(output.contains("1. Titolo [Stringa / Testo, Obbligatorio]"), "Visualizzazione campi base senza descrizione");
             asserisci(output.contains("La tua iscrizione all'iniziativa 'Torneo Tennis' è stata cancellata con successo!"),
                     "Disdetta fruitore eseguita con successo");
             asserisci(output.contains("Proposta 'Torneo Tennis' ritirata con successo!"),

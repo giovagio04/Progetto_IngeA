@@ -584,16 +584,9 @@ public class TestSuiteV2 {
             String simulatedInput = String.join("\n",
                     "config", "config",
                     "admin_v2", "secret_v2",
-                    // 8 campi base al primo avvio:
-                    "Titolo Evento Iniziale",
-                    "abc", "25", // Errore formato su intero + retry valido
-                    strTermine,
-                    "Stadio Comunale",
-                    strDataInizio,
-                    "09:30",
-                    "10.00",
-                    strDataFine,
-                    // Menu principale -> 1 (Struttura) -> 3 (Categorie) -> 2 (Crea nuova categoria)
+                    // Al primo avvio gli 8 campi base vengono caricati automaticamente
+                    // Menu principale -> 1 (Struttura) -> 1 (Visualizza Campi Base) -> 3 (Categorie) -> 2 (Crea nuova categoria)
+                    "1",
                     "1",
                     "3",
                     "2",
@@ -609,10 +602,12 @@ public class TestSuiteV2 {
                     "50",
                     strTermine,
                     "Piazza Loggia",
+                    strTermine, // Data errata (< Termine + 2 giorni): test riprova immediata sul campo 5!
                     strDataInizio,
                     "08:30",
                     "12.50",
                     strDataFine,
+                    "n", // Non desidera modificare i campi compilati dopo il riepilogo finale
                     "s", // Pubblica subito in bacheca
                     // Menu principale -> 4 (Visualizza Bacheca) -> n (no dettaglio extra)
                     "4",
@@ -629,8 +624,9 @@ public class TestSuiteV2 {
             Main.main(new String[0]);
 
             String output = baos.toString(StandardCharsets.UTF_8);
-            asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE"), "Avviato wizard 8 campi base");
-            asserisci(output.contains("Attenzione: il dato inserito non è nel formato corretto"), "Rilevato formato errato in compilazione campi base");
+            asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE"), "Caricamento automatico 8 campi base");
+            asserisci(output.contains("Campi base caricati e salvati in modo persistente con successo!"), "Salvataggio campi base");
+            asserisci(output.contains("1. Titolo [Stringa / Testo, Obbligatorio]"), "Visualizzazione campi base senza descrizione");
             asserisci(output.contains("VALIDA!"), "Proposta validata con successo");
             asserisci(output.contains("Proposta pubblicata con successo in bacheca nello stato APERTA!"), "Proposta pubblicata in bacheca");
             asserisci(output.contains("Maratona Cittadina"), "Bacheca mostra la proposta pubblicata");

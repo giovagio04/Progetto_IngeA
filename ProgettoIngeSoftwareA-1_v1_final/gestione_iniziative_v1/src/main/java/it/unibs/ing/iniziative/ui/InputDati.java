@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 
 /**
  * Utility per l'acquisizione sicura di dati da console con validazione rigorosa dei formati.
@@ -15,8 +16,8 @@ public class InputDati {
     private static final char RISPOSTA_SI = 'S';
     private static final char RISPOSTA_NO = 'N';
 
-    public static final DateTimeFormatter FORMATTER_DATA = DateTimeFormatter.ofPattern("d/M/uuuu");
-    public static final DateTimeFormatter FORMATTER_ORA = DateTimeFormatter.ofPattern("H:m");
+    public static final DateTimeFormatter FORMATTER_DATA = DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    public static final DateTimeFormatter FORMATTER_ORA = DateTimeFormatter.ofPattern("H:m").withResolverStyle(ResolverStyle.STRICT);
 
     public static String leggiStringa(String messaggio) {
         return InputData.readString(messaggio, false);

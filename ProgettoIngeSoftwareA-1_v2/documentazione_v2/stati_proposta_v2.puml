@@ -1,0 +1,61 @@
+@startuml Stati_Proposta_V2
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam dpi 180
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 13
+
+skinparam state {
+  BackgroundColor #DCFCE7
+  BorderColor #15803D
+  FontColor #052E16
+  ArrowColor #334155
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  FontColor #78350F
+  FontSize 11
+}
+
+title Diagramma degli Stati UML di Proposta - Versione 2
+
+[*] --> INCOMPLETA : new Proposta(categoria, autore)\n[dataPubblicazione = null]
+
+state INCOMPLETA #FEF3C7 {
+  INCOMPLETA : Proposta appena creata o con vincoli violati
+  INCOMPLETA : Non pubblicabile in Bacheca (non persistente)
+}
+
+state VALIDA #DBEAFE {
+  VALIDA : Tutti i campi obbligatori compilati e vincoli rispettati
+  VALIDA : Memorizzata solo nella sessione corrente (proposteValideInSessione)
+}
+
+state APERTA #DCFCE7 {
+  APERTA : Pubblicata in Bacheca con dataPubblicazione registrata
+  APERTA : Salvata in modo persistente su dati_sistema.dat
+}
+
+INCOMPLETA --> INCOMPLETA : assegnaValore(...) /\nvalidaVincoli(...) [errori != empty]
+INCOMPLETA --> VALIDA : validaVincoli(oggi, campiAttesi)\n[errori.isEmpty()]\n(assegnazione automatica)
+
+VALIDA --> INCOMPLETA : modifica campo + validaVincoli(...)\n[errori != empty]
+VALIDA --> INCOMPLETA : pubblicaInBacheca(dataPubb)\n[termineIscrizione <= dataPubb]\n(Nota 8: scadenza a mezzanotte)
+
+VALIDA --> [*] : chiusura sessione Configuratore (UC13)\n[proposta non pubblicata -> scartata]
+INCOMPLETA --> [*] : abbandono compilazione (UC14)
+
+VALIDA --> APERTA : pubblicaInBacheca(dataPubb)\n[termineIscrizione > dataPubb]\n/ dataPubblicazione = dataPubb,\ninserita in Bacheca e salvata su disco
+
+note right of APERTA
+  Nella Versione 2 una proposta
+  rimane nello stato APERTA
+  fintantoché si trova in Bacheca.
+  (Le transizioni verso CONFERMATA,
+  ANNULLATA, CONCLUSA e RITIRATA
+  saranno introdotte in V3 e V4).
+end note
+
+@enduml

@@ -263,7 +263,14 @@ public class TestSuiteV5 {
                     "Data: 11/11/2026",
                     "Ora: 21:00",
                     "Quota individuale: 0.00",
-                    "Data conclusiva: 11/11/2026"
+                    "Data conclusiva: 11/11/2026",
+                    "CampoInesistenteRefuso: valoreIgnorato",
+                    "",
+                    "# Campo comune con tipo sconosciuto: deve essere rifiutato con errore",
+                    "[CAMPO_COMUNE]",
+                    "nome: CampoTipoErrato",
+                    "obbligatorio: false",
+                    "tipo: TIPO_INESISTENTE"
             );
             Files.writeString(fileErr, contenuto, StandardCharsets.UTF_8);
 
@@ -276,6 +283,9 @@ public class TestSuiteV5 {
             asserisci(esito.getCategorieImportate() == 1, "Categoria Musica importata");
             asserisci(esito.getCampiComuniImportati() == 0, "Campo comune in collisione con campo specifico rifiutato");
             asserisci(esito.getProposteValideCreate() == 0 && esito.haErrori(), "Proposta invalida rifiutata con segnalazione errori");
+            asserisci(esito.getAvvisi().stream().anyMatch(a -> a.contains("campoinestenterefuso") || a.contains("campoinesistenterefuso")),
+                    "Segnalato avviso per attributo sconosciuto nella proposta");
+            asserisci(!controller.haCampoComune("CampoTipoErrato"), "Campo con tipo sconosciuto rifiutato");
             asserisci(controller.getBacheca().isVuota(), "Bacheca rimasta vuota");
             asserisci(controller.checkInvariant(), "Invarianti DBC preservati anche a fronte di errori nel file batch");
 
@@ -504,15 +514,9 @@ public class TestSuiteV5 {
                     "1",
                     "config", "config",
                     "admin_v5", "pass_v5",
-                    // 8 campi base primo avvio:
-                    "Titolo Base",
-                    "10",
-                    strTermine,
-                    "Brescia",
-                    strDataInizio,
-                    "09:00",
-                    "0.00",
-                    strDataFine,
+                    // Al primo avvio gli 8 campi base vengono caricati automaticamente
+                    // Menu Configuratore: 1 (Struttura) -> 1 (Visualizza Campi Base) -> 0 (Indietro)
+                    "1", "1", "0",
                     // Menu Configuratore: 8 (Importa file batch)
                     "8",
                     tempBatch.toAbsolutePath().toString(),
@@ -531,7 +535,9 @@ public class TestSuiteV5 {
             Main.main(new String[0]);
 
             String output = baos.toString(StandardCharsets.UTF_8);
-            asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE"), "Eseguito wizard 8 campi base");
+            asserisci(output.contains("CONFIGURAZIONE INIZIALE DEI CAMPI BASE"), "Caricamento automatico 8 campi base");
+            asserisci(output.contains("Campi base caricati e salvati in modo persistente con successo!"), "Salvataggio campi base");
+            asserisci(output.contains("1. Titolo [Stringa / Testo, Obbligatorio]"), "Visualizzazione campi base senza descrizione");
             asserisci(output.contains("REPORT IMPORTAZIONE BATCH DA FILE"), "Report importazione batch stampato");
             asserisci(output.contains("Proposta pubblicata in bacheca con successo!"),
                     "Seconda proposta importata in sessione pubblicata poi interattivamente");

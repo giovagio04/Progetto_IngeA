@@ -53,7 +53,7 @@ tipo: BOOLEANO
 # ------------------------------------------------------------------------------
 # SEZIONE 3: NUOVE PROPOSTE DI INIZIATIVA
 # Devono rispettare tutti i vincoli:
-# - Termine ultimo iscrizione > data odierna (12/10/2026)
+# - Termine ultimo iscrizione > data odierna
 # - Data >= Termine + 2 giorni
 # - Data conclusiva >= Data
 # - Quota individuale >= 0.0
@@ -66,12 +66,12 @@ categoria: Ciclismo
 pubblica_subito: true
 Titolo: Giro Ciclistico delle Colline
 Numero di partecipanti: 12
-Termine ultimo di iscrizione: 15/11/2026
+Termine ultimo di iscrizione: 20/11/2027
 Luogo: Piazza Garibaldi, Brescia
-Data: 20/11/2026
+Data: 25/11/2027
 Ora: 08:30
 Quota individuale: 15.00
-Data conclusiva: 20/11/2026
+Data conclusiva: 25/11/2027
 Casco Rigido Obbligatorio: true
 Tipologia Bicicletta: Mountain Bike
 Sponsor Tecnico: Cicli Sport BS
@@ -83,12 +83,12 @@ categoria: Cultura e Musei
 pubblica_subito: false
 Titolo: Visita Guidata al Museo Santa Giulia
 Numero di partecipanti: 20
-Termine ultimo di iscrizione: 18/11/2026
+Termine ultimo di iscrizione: 22/11/2027
 Luogo: Museo di Santa Giulia, Via Musei
-Data: 22/11/2026
+Data: 27/11/2027
 Ora: 15:00
 Quota individuale: 8.50
-Data conclusiva: 22/11/2026
+Data conclusiva: 27/11/2027
 Guida Inclusa: true
 Sponsor Tecnico: Fondazione Musei
 Età Minima Richiesta: 10

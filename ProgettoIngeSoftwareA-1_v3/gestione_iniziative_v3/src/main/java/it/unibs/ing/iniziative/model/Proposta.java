@@ -37,6 +37,9 @@ public class Proposta implements Serializable {
     public static final String CAMPO_QUOTA = RuoloCampoBase.QUOTA_INDIVIDUALE.getEtichetta();
     public static final String CAMPO_DATA_CONCLUSIVA = RuoloCampoBase.DATA_CONCLUSIVA.getEtichetta();
 
+    /** Numero minimo di giorni che devono intercorrere tra il Termine ultimo di iscrizione e Data (Estensioni Future, pag. 26). */
+    public static final int GIORNI_MINIMI_PREAVVISO = 2;
+
     private Categoria categoria;
     private Map<String, ValoreCampo> valori;
     private Configuratore autore;
@@ -62,11 +65,10 @@ public class Proposta implements Serializable {
         this.categoria = categoria;
         this.autore = autore;
         this.valori = new LinkedHashMap<>();
-        this.stato = StatoProposta.VALIDA;
+        this.stato = StatoProposta.INCOMPLETA;
         this.dataPubblicazione = null;
         this.usernameAderenti = new ArrayList<>();
         this.cronologiaStati = new ArrayList<>();
-        this.cronologiaStati.add(new TransizioneStato(StatoProposta.VALIDA, LocalDate.now()));
 
         assert checkInvariant() : "Invariante violato al termine del costruttore Proposta";
     }
@@ -86,6 +88,21 @@ public class Proposta implements Serializable {
         }
         for (TransizioneStato ts : cronologiaStati) {
             if (ts == null || !ts.checkInvariant()) return false;
+        }
+        Set<String> aderentiVisti = new HashSet<>();
+        for (String u : usernameAderenti) {
+            if (u == null || u.trim().isEmpty() || !aderentiVisti.add(u.trim().toLowerCase())) {
+                return false;
+            }
+        }
+        if (pubblicata) {
+            Integer max = getNumeroPartecipanti();
+            if (max == null || max <= 0 || usernameAderenti.size() > max) return false;
+            if (cronologiaStati.isEmpty() || cronologiaStati.get(cronologiaStati.size() - 1).getStato() != stato) {
+                return false;
+            }
+        } else if (stato == StatoProposta.INCOMPLETA && !cronologiaStati.isEmpty()) {
+            return false;
         }
         return true;
     }
@@ -369,15 +386,15 @@ public class Proposta implements Serializable {
                     ") deve essere successivo alla data corrente (" + dataRiferimento.format(ValoreCampo.FORMATTER_DATA) + ").");
         }
 
-        // 7. Controllo Data inizio (>= termineIscrizione + 2 giorni)
+        // 7. Controllo Data inizio (>= termineIscrizione + GIORNI_MINIMI_PREAVVISO giorni)
         LocalDate dataInizio = getDataInizio();
         if (dataInizio == null) {
             errori.add("La 'Data' di svolgimento è obbligatoria.");
         } else if (termineIscrizione != null) {
             long giorniDiDifferenza = ChronoUnit.DAYS.between(termineIscrizione, dataInizio);
-            if (giorniDiDifferenza < 2) {
+            if (giorniDiDifferenza < GIORNI_MINIMI_PREAVVISO) {
                 errori.add("La 'Data' di svolgimento (" + dataInizio.format(ValoreCampo.FORMATTER_DATA) + 
-                        ") deve essere successiva di almeno 2 giorni rispetto al termine di iscrizione (" + 
+                        ") deve essere successiva di almeno " + GIORNI_MINIMI_PREAVVISO + " giorni rispetto al termine di iscrizione (" + 
                         termineIscrizione.format(ValoreCampo.FORMATTER_DATA) + "). Trovati giorni di scarto: " + giorniDiDifferenza + ".");
             }
         }
@@ -405,6 +422,29 @@ public class Proposta implements Serializable {
 
         assert checkInvariant() : "Invariante violato dopo validaVincoli";
         return errori;
+    }
+
+    /**
+     * Scheda destinata al front-end dei Fruitori (mostra i campi dell'iniziativa e la disponibilità
+     * dei posti, omettendo lo storico interno di back-end e l'elenco nominativo degli altri aderenti).
+     */
+    public String schedaPerFruitore() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("=================================================================\n");
+        sb.append("INIZIATIVA: ").append(getTitolo() != null ? getTitolo().toUpperCase() : "(Senza Titolo)").append("\n");
+        sb.append("Categoria: ").append(categoria.getNome()).append("\n");
+        sb.append("Stato: ").append(stato.getDescrizione()).append("\n");
+        sb.append("Posti occupati: ").append(usernameAderenti.size()).append(" / ").append(getNumeroPartecipanti() != null ? getNumeroPartecipanti() : "-");
+        if (stato == StatoProposta.APERTA) {
+            sb.append(" (Posti disponibili: ").append(getPostiRimanenti()).append(")");
+        }
+        sb.append("\n-----------------------------------------------------------------\n");
+        sb.append("DETTAGLIO DELL'INIZIATIVA:\n");
+        for (ValoreCampo vc : valori.values()) {
+            sb.append(String.format(" * %-30s : %s\n", vc.getCampo().getNome(), vc.getValoreFormattato()));
+        }
+        sb.append("=================================================================\n");
+        return sb.toString();
     }
 
     public String schedaDettagliata() {

@@ -11,7 +11,7 @@ In questa versione:
 - **Unico attore previsto:** il **Configuratore** (non esistono né l'attore Fruitore, né le proposte in bacheca, che verranno introdotti rispettivamente nelle versioni V3 e V2).
 - **Compiti del Configuratore in V1:**
   1. Effettuare il primo accesso con le credenziali predefinite (`config` / `config`) e registrare immediatamente le proprie **credenziali personali univoche**.
-  2. Al primissimo avvio del sistema, completare gli **8 Campi Base obbligatori** previsti dalla specifica, inserendo il nome da attribuire a ciascuno degli 8 ruoli predefiniti. Una volta salvati, diventano **immutabili** per tutta la vita dell'applicazione.
+  2. Al primissimo avvio del sistema, fissare gli **8 Campi Base obbligatori** previsti dalla specifica (solo come metadati descrittivi: nome, significato, tipo e obbligatorietà), che una volta salvati diventano **profondamente immutabili** per tutta la vita dell'applicazione.
   3. Definire, modificare (obbligatorietà) o rimuovere i **Campi Comuni** (condivisi da tutte le categorie).
   4. Creare e rimuovere le **Categorie** di iniziative.
   5. Definire, modificare (obbligatorietà) o rimuovere i **Campi Specifici** associati a ciascuna categoria.
@@ -43,8 +43,9 @@ it.unibs.ing.iniziative
 │   ├── Configuratore.java             --> Configuratore (con flag credenziali predefinite)
 │   ├── GestoreUtenti.java             --> Autenticazione, unicità username e cambio credenziali
 │   ├── RuoloCampoBase.java            --> Enum dei ruoli dei campi base previsti dalla specifica
-│   ├── Campo.java                     --> Rappresentazione di un campo (Base, Comune o Specifico)
+│   ├── Campo.java                     --> Metadato di un campo (Base immutabile, Comune o Specifico)
 │   ├── TipoCampo.java                 --> Enum dei tipi di dato (Stringa, Intero, Data, Ora, ecc.)
+│   ├── ValidatoreNomeCampo.java       --> Interfaccia funzionale per validare collisioni esterne
 │   ├── Categoria.java                 --> Categoria di iniziative e relativi campi specifici
 │   └── ConfigurazioneSistema.java     --> Gestione dei campi globali (Campi Base e Campi Comuni)
 │
@@ -76,23 +77,23 @@ La classe `MenuConfiguratore` (View) **non modifica mai direttamente le liste de
    - Il nuovo username non sia vuoto.
    - Il nuovo username non sia di nuovo `"config"`.
    - Il nuovo username non sia già usato da un altro configuratore registrato (controllo *case-insensitive*).
-5. Viene creato un nuovo oggetto `Configuratore(nuovoUsername, nuovaPassword, false)` e salvato immediatamente su disco. L'utenza `config`/`config` resta disponibile in `GestoreUtenti` per permettere in futuro la registrazione di ulteriori configuratori autorizzati (come previsto dalla specifica).
+5. Viene creato un nuovo oggetto `Configuratore(nuovoUsername, nuovaPassword, false)` e salvato immediatamente su disco. L'utenza `config`/`config` resta disponibile in `GestoreUtenti` per permettere in futuro la registrazione di ulteriori configuratori autorizzati (Nota 4 della specifica).
 
-### Fase 3: Compilazione degli 8 Campi Base da parte del Configuratore con Controllo di Formato (Solo al Primissimo Avvio)
-1. Subito dopo l'autenticazione, `Main` controlla `if (!controller.isCampiBaseFissati())`.
-2. Se i campi base non sono ancora stati fissati, viene lanciato `menu.eseguiImpostazioneManualeCampiBase()`.
-3. Il flusso guida il configuratore attraverso gli **8 campi base obbligatori** previsti dalla specifica (`RuoloCampoBase`), eseguendo il controllo rigoroso sul formato di ciascun tipo e consentendo di riprovare in caso di errore:
-   - **`Titolo` (Stringa):** testo non vuoto (es. *"Festa di Primavera"*).
-   - **`Numero di partecipanti` (Intero):** verifica che sia un numero intero strettamente positivo (> 0). In caso di stringhe non numeriche (es. *"dieci"*) o negative, segnala l'errore di formato e richiede il dato.
-   - **`Termine ultimo di iscrizione` (Data `gg/mm/aaaa`):** verifica sintattica e semantica della data tramite `DateTimeFormatter` (`LocalDate`). In caso di data inesistente (es. *"31/02/2026"*) o testo generico, segnala l'errore e richiede il dato.
-   - **`Luogo` (Stringa):** indirizzo o ritrovo dei partecipanti (testo non vuoto).
-   - **`Data` (Data `gg/mm/aaaa`):** oltre al formato data valido, verifica il vincolo di dominio esplicito della specifica: **deve essere successiva di almeno due giorni** rispetto al *Termine ultimo di iscrizione*. In caso contrario, stampa l'errore e permette di reinserirla.
-   - **`Ora` (Ora `hh:mm`):** verifica del formato orario `LocalTime` (24 ore). Errori di formato (es. *"25:70"*) vengono bloccati con richiesta di riprova.
-   - **`Quota individuale` (Decimale):** verifica numerica con supporto sia per virgola che per punto decimale (es. `15.50` o `0`). Se negativa o non numerica, segnala l'errore e richiede il dato.
-   - **`Data conclusiva` (Data `gg/mm/aaaa`):** oltre al formato data valido, verifica il vincolo di dominio: **non può cronologicamente precedere la data di inizio** (*Data*). In caso contrario, stampa l'errore e permette di reinserirla.
-4. Ciascun campo viene istanziato come `Campo` con il proprio nome canonico di specifica, la descrizione, l'obbligatorietà (`true`), il tipo di dato e il valore compilato validato (`valore`).
-5. Alla fine, il sistema mostra il riepilogo completo degli 8 campi base compilati e chiama `controller.fissaCampiBase(campi)`, che blocca definitivamente l'elenco (`campiBaseImpostati = true`) e salva subito su file (`dati_sistema.dat`).
-6. **In tutti gli avvii successivi**, poiché `isCampiBaseFissati()` è `true`, questa procedura di setup iniziale viene saltata automaticamente e i campi base non potranno mai più essere alterati.
+### Fase 3: Fissaggio degli 8 Campi Base Obbligatori (Solo al Primissimo Avvio)
+1. Subito dopo l'autenticazione del primo configuratore, `Main` controlla `if (!controller.isCampiBaseFissati())`.
+2. Se i campi base non sono ancora stati fissati, viene eseguito `menu.eseguiCaricamentoCampiBaseAutomatico()`.
+3. Il sistema definisce i **metadati** degli **8 campi base obbligatori** previsti dalla sezione *GENERALITÀ* della specifica (`RuoloCampoBase`), senza richiedere valori di evento (che competono invece alla compilazione delle proposte a partire dalla Versione 2):
+   - **`Titolo` (`STRINGA`):** nome di fantasia (esplicativo) attribuito all'iniziativa.
+   - **`Numero di partecipanti` (`INTERO`):** numero di persone da coinvolgere nell'iniziativa.
+   - **`Termine ultimo di iscrizione` (`DATA` `gg/mm/aaaa`):** ultimo giorno utile per iscriversi (fino alle 23:59).
+   - **`Luogo` (`STRINGA`):** indirizzo del luogo che ospiterà l'iniziativa o punto di ritrovo.
+   - **`Data` (`DATA` `gg/mm/aaaa`):** data di svolgimento o di inizio dell'iniziativa.
+   - **`Ora` (`ORA` `hh:mm`):** ora di ritrovo dei partecipanti.
+   - **`Quota individuale` (`DECIMALE`):** spesa individuale (può essere nulla).
+   - **`Data conclusiva` (`DATA` `gg/mm/aaaa`):** data di conclusione dell'iniziativa.
+4. Ciascun campo base viene fissato come istanza **immutabile** (`immutabile = true`, `obbligatorio = true`): oltre alla lista non modificabile (`Collections.unmodifiableList`), anche ogni singolo oggetto `Campo` base solleva `UnsupportedOperationException` se si tenta di modificarne obbligatorietà o descrizione.
+5. Il sistema mostra il riepilogo completo degli 8 campi base e salva subito lo stato su `dati_sistema.dat`.
+6. **In tutti gli avvii successivi**, poiché `isCampiBaseFissati()` è `true`, la procedura iniziale viene saltata automaticamente.
 
 ### Fase 4: Menu Operativo del Configuratore (`MenuConfiguratore.java`)
 Il configuratore accede al menu principale con 4 sezioni:
@@ -113,16 +114,17 @@ La specifica stabilisce che:
 > *"Fissare i campi comuni [...] può indifferentemente precedere o seguire la creazione di categorie."*
 
 Per garantire matematicamente questi vincoli in qualunque ordine il configuratore operi:
-1. **Unicità delle Categorie:** non possono esistere due categorie con lo stesso nome (confronto *case-insensitive*, es. `"Sport"` e `"sport"` sono considerati uguali).
+1. **Unicità delle Categorie:** non possono esistere due categorie con lo stesso nome (confronto *case-insensitive*).
 2. **Aggiunta di un Campo Comune:** un nuovo campo comune viene **rifiutato** se il suo nome coincide (case-insensitive) con:
    - uno dei **Campi Base**;
    - un altro **Campo Comune** già presente;
-   - un **Campo Specifico** già presente in una qualsiasi **Categoria esistente** (`haCampoSpecificoInQualcheCategoria`). In questo modo, anche se il configuratore crea prima una categoria con il campo specifico `"Certificato"` e poi tenta di creare un campo comune `"Certificato"`, il sistema blocca la collisione.
-3. **Aggiunta di un Campo Specifico a una Categoria `C`:** viene **rifiutato** se il suo nome coincide con:
+   - un **Campo Specifico** già presente in una qualsiasi **Categoria esistente** (`haCampoSpecificoInQualcheCategoria`).
+3. **Aggiunta di un Campo Specifico a una Categoria `C`:** viene **rifiutato** (anche in caso di chiamata diretta su `Categoria`, tramite `ValidatoreNomeCampo`) se il suo nome coincide con:
    - uno dei **Campi Base**;
    - uno dei **Campi Comuni**;
    - un altro **Campo Specifico** già presente nella **stessa categoria `C`**.
-   - *Nota importante:* Due categorie diverse (es. `"Sport"` e `"Arte"`) **possono** invece avere entrambe un campo specifico con lo stesso nome (es. `"Guida"`), poiché l'unicità è relativa a ogni singola categoria.
+   - *Nota importante:* Due categorie diverse (es. `"Sport"` e `"Arte"`) **possono** avere entrambe un campo specifico con lo stesso nome (es. `"Guida"`), poiché l'unicità è relativa a ogni singola categoria.
+4. **Scelta progettuale aggiuntiva documentata (Nota 10, pag. 24 del PDF):** il sistema mantiene disgiunti i nomi delle **Categorie** dai nomi dei **Campi** (base, comuni e specifici), evitando qualsiasi ambiguità nei riepiloghi e nelle estensioni successive (es. parser batch e interrogazioni).
 
 ---
 
@@ -132,18 +134,18 @@ La consegna evidenzia nei Requisiti Non Funzionali:
 > *"Requisito non prescrittivo ma importante in sede di valutazione è l’impiego di precondizioni, postcondizioni e invarianti di classe entro il codice Java."*
 
 Tutte le classi del modello e dello storage implementano il **Design by Contract** tramite:
-- Annotazioni Javadoc formali (`@inv`, `@pre`, `@post`).
+- Annotazioni Javadoc formali (`@inv`, `@pre`, `@post`) coerenti con il comportamento effettivo dei metodi.
 - Metodo pubblico `checkInvariant()` su ogni classe di dominio (`Campo`, `Categoria`, `ConfigurazioneSistema`, `Utente`, `GestoreUtenti`, `DatiSistema`).
-- Istruzioni `assert` di Java all'inizio (precondizione + invariante) e alla fine (postcondizione + invariante) dei metodi mutatori.
+- Istruzioni `assert` di Java all'inizio e alla fine dei metodi mutatori.
 
 | Classe | Invariante di Classe (`checkInvariant()`) |
 | :--- | :--- |
 | **`Campo`** | `nome != null && !nome.trim().isEmpty() && tipo != null && descrizione != null` |
 | **`Categoria`** | `nome` non vuoto, `campiSpecifici` non nullo, nessun campo nullo o invalido, nessun nome duplicato (case-insensitive) in `campiSpecifici`. |
-| **`ConfigurazioneSistema`** | Liste non nulle; se `campiBaseImpostati == true` contiene esattamente gli 8 campi corrispondenti ai ruoli previsti in `RuoloCampoBase` con i rispettivi tipi, tutti obbligatori (se non fissati la lista è vuota); nessuna collisione di nome tra `campiBase` e `campiComuni` né duplicati interni. |
+| **`ConfigurazioneSistema`** | Liste non nulle; se `campiBaseImpostati == true` contiene esattamente gli 8 campi corrispondenti ai ruoli previsti in `RuoloCampoBase` con i rispettivi tipi, tutti obbligatori e immutabili (se non fissati la lista è vuota); nessuna collisione di nome tra `campiBase` e `campiComuni` né duplicati interni. |
 | **`Utente` / `Configuratore`** | `username` non nullo/vuoto e `password` non nulla/vuota. |
 | **`GestoreUtenti`** | Mappa `utenti` non nulla e non vuota; ogni chiave coincide con `utente.getUsername().toLowerCase()`. |
-| **`DatiSistema`** | `gestoreUtenti`, `configurazioneSistema` e `categorie` validi; nessun duplicato tra le categorie; nessun campo specifico di alcuna categoria collide con i campi globali (base o comuni). |
+| **`DatiSistema`** | `gestoreUtenti`, `configurazioneSistema` e `categorie` validi; nessun duplicato tra le categorie; nessun campo specifico di alcuna categoria collide con i campi globali (base o comuni) o con i nomi di categoria. |
 
 ---
 
@@ -154,11 +156,13 @@ Dalla cartella radice `ProgettoIngeSoftwareA-1_v1_final`:
 ### Compilazione:
 ```powershell
 $files = Get-ChildItem -Path "gestione_iniziative_v1\src\main\java" -Recurse -Filter *.java | Select-Object -ExpandProperty FullName
-javac -cp "lib\kibofplib-1.0.jar" -d "gestione_iniziative_v1\out" $files
+javac -encoding UTF-8 -cp "lib\kibofplib-1.0.jar" -d "gestione_iniziative_v1\out" $files
 ```
 
-### Esecuzione dell'Applicazione (`Main`):
+### Esecuzione dell'Applicazione (`Main` o JAR eseguibile):
 ```powershell
+java -ea -jar GestioneIniziative_V1.jar
+# oppure da classi compilate:
 java -ea -cp "gestione_iniziative_v1\out;lib\kibofplib-1.0.jar" it.unibs.ing.iniziative.Main
 ```
 

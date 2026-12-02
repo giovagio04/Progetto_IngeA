@@ -34,6 +34,9 @@ public class Proposta implements Serializable {
     public static final String CAMPO_QUOTA = RuoloCampoBase.QUOTA_INDIVIDUALE.getEtichetta();
     public static final String CAMPO_DATA_CONCLUSIVA = RuoloCampoBase.DATA_CONCLUSIVA.getEtichetta();
 
+    /** Numero minimo di giorni che devono intercorrere tra il Termine ultimo di iscrizione e Data (Estensioni Future, pag. 26). */
+    public static final int GIORNI_MINIMI_PREAVVISO = 2;
+
     private Categoria categoria;
     private Map<String, ValoreCampo> valori;
     private Configuratore autore;
@@ -55,7 +58,7 @@ public class Proposta implements Serializable {
         this.categoria = categoria;
         this.autore = autore;
         this.valori = new LinkedHashMap<>();
-        this.stato = StatoProposta.VALIDA;
+        this.stato = StatoProposta.INCOMPLETA;
         this.dataPubblicazione = null;
 
         assert checkInvariant() : "Invariante violato al termine del costruttore Proposta";
@@ -229,15 +232,15 @@ public class Proposta implements Serializable {
                     ") deve essere successivo alla data corrente (" + dataRiferimento.format(ValoreCampo.FORMATTER_DATA) + ").");
         }
 
-        // 7. Controllo Data inizio (>= termineIscrizione + 2 giorni)
+        // 7. Controllo Data inizio (>= termineIscrizione + GIORNI_MINIMI_PREAVVISO giorni)
         LocalDate dataInizio = getDataInizio();
         if (dataInizio == null) {
             errori.add("La 'Data' di svolgimento è obbligatoria.");
         } else if (termineIscrizione != null) {
             long giorniDiDifferenza = ChronoUnit.DAYS.between(termineIscrizione, dataInizio);
-            if (giorniDiDifferenza < 2) {
+            if (giorniDiDifferenza < GIORNI_MINIMI_PREAVVISO) {
                 errori.add("La 'Data' di svolgimento (" + dataInizio.format(ValoreCampo.FORMATTER_DATA) + 
-                        ") deve essere successiva di almeno 2 giorni rispetto al termine di iscrizione (" + 
+                        ") deve essere successiva di almeno " + GIORNI_MINIMI_PREAVVISO + " giorni rispetto al termine di iscrizione (" + 
                         termineIscrizione.format(ValoreCampo.FORMATTER_DATA) + "). Trovati giorni di scarto: " + giorniDiDifferenza + ".");
             }
         }

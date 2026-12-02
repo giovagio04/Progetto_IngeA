@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.Objects;
 
 /**
@@ -19,8 +20,8 @@ import java.util.Objects;
 public class ValoreCampo implements Serializable {
     private static final long serialVersionUID = 1L;
 
-    public static final DateTimeFormatter FORMATTER_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    public static final DateTimeFormatter FORMATTER_ORA = DateTimeFormatter.ofPattern("HH:mm");
+    public static final DateTimeFormatter FORMATTER_DATA = DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+    public static final DateTimeFormatter FORMATTER_ORA = DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT);
 
     private final Campo campo;
     private Object valore;
@@ -35,8 +36,8 @@ public class ValoreCampo implements Serializable {
      */
     public ValoreCampo(Campo campo, Object valore) {
         assert campo != null && campo.checkInvariant() : "Precondizione violata: il campo non può essere nullo o invalido";
-        // Copia difensiva del campo per isolare la proposta da modifiche future a campi comuni/specifici
-        this.campo = new Campo(campo.getNome(), campo.getDescrizione(), campo.isObbligatorio(), campo.getTipo(), campo.getValore());
+        // Copia difensiva immutabile del campo per isolare la proposta da modifiche future a campi comuni/specifici
+        this.campo = campo.asImmutabile();
         this.valore = valore;
 
         assert checkInvariant() : "Invariante violato in ValoreCampo";
@@ -111,7 +112,7 @@ public class ValoreCampo implements Serializable {
         }
         if (valore instanceof String) {
             try {
-                return LocalDate.parse(((String) valore).trim(), DateTimeFormatter.ofPattern("d/M/uuuu"));
+                return LocalDate.parse(((String) valore).trim(), DateTimeFormatter.ofPattern("d/M/uuuu").withResolverStyle(ResolverStyle.STRICT));
             } catch (DateTimeParseException ignored) {}
         }
         return null;
@@ -123,7 +124,7 @@ public class ValoreCampo implements Serializable {
         }
         if (valore instanceof String) {
             try {
-                return LocalTime.parse(((String) valore).trim(), DateTimeFormatter.ofPattern("H:m"));
+                return LocalTime.parse(((String) valore).trim(), DateTimeFormatter.ofPattern("H:m").withResolverStyle(ResolverStyle.STRICT));
             } catch (DateTimeParseException ignored) {}
         }
         return null;
@@ -159,7 +160,10 @@ public class ValoreCampo implements Serializable {
             return ((Boolean) valore) ? "Sì" : "No";
         }
         if (valore instanceof Double) {
-            return String.format(java.util.Locale.ITALY, "%.2f €", (Double) valore);
+            if (campo.getNome().equalsIgnoreCase(RuoloCampoBase.QUOTA_INDIVIDUALE.getEtichetta())) {
+                return String.format(java.util.Locale.ITALY, "%.2f €", (Double) valore);
+            }
+            return String.format(java.util.Locale.ITALY, "%.2f", (Double) valore);
         }
         return valore.toString();
     }

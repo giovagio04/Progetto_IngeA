@@ -76,9 +76,9 @@ public class Main {
 
             MenuConfiguratore menu = new MenuConfiguratore(controller, config);
 
-            // Al primo avvio dell'applicazione il configuratore compila gli 8 campi base
+            // Al primo avvio dell'applicazione vengono caricati automaticamente gli 8 campi base
             if (!controller.isCampiBaseFissati()) {
-                menu.eseguiImpostazioneManualeCampiBase();
+                menu.eseguiCaricamentoCampiBaseAutomatico();
             }
 
             // Apertura del menu operativo per il configuratore (V2)

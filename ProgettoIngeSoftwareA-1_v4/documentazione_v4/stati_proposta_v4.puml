@@ -1,0 +1,87 @@
+@startuml Stati_Proposta_V4
+scale max 3400 width
+scale max 3400 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+
+skinparam state {
+  BackgroundColor #F8FAFC
+  BorderColor #64748B
+  FontColor #1E293B
+  ArrowColor #334155
+
+  BackgroundColor<<NuovoV4>> #DCFCE7
+  BorderColor<<NuovoV4>> #15803D
+  FontColor<<NuovoV4>> #052E16
+  BorderThickness<<NuovoV4>> 2
+
+  BackgroundColor<<ModificatoV4>> #FEF3C7
+  BorderColor<<ModificatoV4>> #D97706
+  FontColor<<ModificatoV4>> #451A03
+  BorderThickness<<ModificatoV4>> 2
+}
+
+legend top left
+  <b>LEGENDA EVOLUZIONE STATI PROPOSTA (V3 -> V4)</b>
+  <back:#F8FAFC>   </back> Stato invariato da V2 / V3
+  <back:#FEF3C7>   </back> <b>«ModificatoV4»</b> Stato di V3 con nuove transizioni in V4
+  <back:#DCFCE7>   </back> <b>«NuovoV4»</b> Nuovo stato persistente introdotto nella Versione 4
+endlegend
+
+title Diagramma degli Stati UML di Proposta - Versione 4 (Ciclo di Vita Completo)
+
+[*] --> INCOMPLETA : new Proposta(cat, autore)
+
+state INCOMPLETA
+state VALIDA
+
+state APERTA <<ModificatoV4>> {
+  APERTA : Presente in Bacheca e ArchivioProposte
+  APERTA : Raccolta adesioni e disdette attiva fino alle 23:59 di TermineIscrizione
+  APERTA : Ritirabile dal Configuratore prima della Data di svolgimento
+}
+
+state CONFERMATA <<ModificatoV4>> {
+  CONFERMATA : Rimossa da Bacheca, aderenti congelati (aderenti == max)
+  CONFERMATA : Ritirabile dal Configuratore fino alle 23:59 del giorno precedente Data
+}
+
+state ANNULLATA {
+  ANNULLATA : Scadenza termine con aderenti < max (aderenti congelati)
+}
+
+state CONCLUSA {
+  CONCLUSA : Giorno successivo a Data conclusiva (evento terminato)
+}
+
+state RITIRATA <<NuovoV4>> {
+  RITIRATA : Rimossa da Bacheca (se era APERTA), conservata in ArchivioProposte
+  RITIRATA : Elenco aderenti congelato allo stato precedente il ritiro
+  RITIRATA : Notifica di ritiro recapitata nello SpazioPersonale di tutti gli iscritti
+}
+
+INCOMPLETA --> VALIDA : validaVincoli(...) [errori.isEmpty()]
+VALIDA --> INCOMPLETA : modifica / scadenza Nota 8
+VALIDA --> [*] : logout Configuratore
+INCOMPLETA --> [*] : abbandono
+
+VALIDA --> APERTA : pubblicaInBacheca(dataPubb)
+
+APERTA --> APERTA : iscriviFruitore(usr, oggi) [oggi <= termine]
+APERTA -[#15803D,bold]-> APERTA : <b>[+V4] disdiciFruitore(usr, oggi)</b>\n[oggi <= termine && isIscritto(usr)]\n/ rimuovi usr da aderenti (libera posto)
+
+APERTA --> CONFERMATA : mezzanotte termine [aderenti == max]
+APERTA --> ANNULLATA : mezzanotte termine [aderenti < max]
+CONFERMATA --> CONCLUSA : dataOggi > Data conclusiva
+
+APERTA -[#15803D,bold]-> RITIRATA : <b>[+V4] ritiraProposta(dataRitiro, motivo)</b>\n[dataRitiro < Data]\n/ rimuovi da Bacheca, ritira(dataRitiro),\nnotifica tutti gli aderenti
+
+CONFERMATA -[#15803D,bold]-> RITIRATA : <b>[+V4] ritiraProposta(dataRitiro, motivo)</b>\n[dataRitiro < Data]\n/ ritira(dataRitiro), notifica tutti gli aderenti
+
+ANNULLATA --> [*]
+CONCLUSA --> [*]
+RITIRATA --> [*]
+
+@enduml

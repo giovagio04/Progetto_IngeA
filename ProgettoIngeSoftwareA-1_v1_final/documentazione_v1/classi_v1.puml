@@ -1,0 +1,325 @@
+@startuml Classi_V1
+set namespaceSeparator none
+top to bottom direction
+scale max 3600 width
+scale max 3600 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 12
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam nodesep 34
+skinparam ranksep 42
+skinparam padding 2
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+  HeaderBackgroundColor #E2E8F0
+  FontColor #0F172A
+  ArrowColor #334155
+}
+
+skinparam note {
+  BackgroundColor #FFFBEB
+  BorderColor #D97706
+  FontColor #78350F
+  FontSize 10
+}
+
+package "it.unibs.ing.iniziative" #EFF6FF {
+  class Main {
+    + {static} main(args : String[]) : void
+  }
+}
+
+package "it.unibs.ing.iniziative.ui (Presentation Layer)" #F0F9FF {
+  class MenuConfiguratore {
+    - controller : ConfigurazioneController {final}
+    --
+    + MenuConfiguratore(controller : ConfigurazioneController)
+    + MenuConfiguratore(dati : DatiSistema)
+    + eseguiCaricamentoCampiBaseAutomatico() : void
+    + esegui() : void
+    - visualizzaCampiBase() : void
+    - gestisciCampiComuni() : void
+    - elencaCampiComuni() : void
+    - aggiungiCampoComune() : void
+    - rimuoviCampoComune() : void
+    - modificaObbligatorietaCampoComune() : void
+    - gestisciCategorie() : void
+    - elencaCategorie() : void
+    - creaNuovaCategoria() : void
+    - rimuoviCategoria() : void
+    - aggiungiCampoSpecifico() : void
+    - rimuoviCampoSpecifico() : void
+    - modificaObbligatorietaCampoSpecifico() : void
+    - visualizzaConfigurazioneCompleta() : void
+    - salvaStatoPersistente() : void
+  }
+
+  class InputDati {
+    - {static} RISPOSTA_SI : char = 'S'
+    - {static} RISPOSTA_NO : char = 'N'
+    + {static} FORMATTER_DATA : DateTimeFormatter
+    + {static} FORMATTER_ORA : DateTimeFormatter
+    --
+    + {static} leggiStringa(msg : String) : String
+    + {static} leggiStringaNonVuota(msg : String) : String
+    + {static} leggiIntero(msg : String, min : int, max : int) : int
+    + {static} leggiInteroPositivo(msg : String) : int
+    + {static} leggiInteroNonNegativo(msg : String) : int
+    + {static} leggiDoubleNonNegativo(msg : String) : double
+    + {static} leggiData(msg : String) : LocalDate
+    + {static} leggiOra(msg : String) : LocalTime
+    + {static} yesOrNo(msg : String) : boolean
+    + {static} scegliTipoCampo() : TipoCampo
+  }
+
+  class MyMenu {
+    - menu : it.kibo.fp.lib.Menu {final}
+    --
+    + MyMenu(titolo : String, voci : String[])
+    + MyMenu(titolo : String, voci : String[], conUscita : boolean)
+    + scegli() : int
+    + choose() : int
+    + {static} clearConsole() : void
+  }
+}
+
+package "it.unibs.ing.iniziative.controller (Application Layer)" #FEFCE8 {
+  class ConfigurazioneController {
+    - dati : DatiSistema {final}
+    --
+    + ConfigurazioneController(dati : DatiSistema)
+    + login(username : String, password : String) : Utente
+    + registraNuovoConfiguratore(corr : Configuratore, nuovoUsr : String, nuovaPwd : String) : Configuratore
+    + isCampiBaseFissati() : boolean
+    + fissaCampiBase(campi : List<Campo>) : boolean
+    + inizializzaCampiBasePredefiniti() : boolean
+    + getCampiBase() : List<Campo>
+    + getCampiComuni() : List<Campo>
+    + haCampoBase(nome : String) : boolean
+    + haCampoComune(nome : String) : boolean
+    + haCampoSpecificoInQualcheCategoria(nome : String) : boolean
+    + getCampoComune(nome : String) : Campo
+    + aggiungiCampoComune(nome : String, desc : String, obb : boolean, tipo : TipoCampo) : boolean
+    + rimuoviCampoComune(nome : String) : boolean
+    + modificaObbligatorietaCampoComune(nome : String, nuovoStato : boolean) : boolean
+    + getCategorie() : List<Categoria>
+    + esisteCategoria(nome : String) : boolean
+    + getCategoria(nome : String) : Categoria
+    + creaCategoria(nome : String, desc : String) : boolean
+    + aggiungiCategoria(cat : Categoria) : boolean
+    + rimuoviCategoria(nome : String) : boolean
+    + isNomeCampoPresenteInCategoria(cat : Categoria, nomeCampo : String) : boolean
+    + aggiungiCampoSpecifico(nomeCat : String, nomeCampo : String, desc : String, obb : boolean, tipo : TipoCampo) : boolean
+    + rimuoviCampoSpecifico(nomeCat : String, nomeCampo : String) : boolean
+    + modificaObbligatorietaCampoSpecifico(nomeCat : String, nomeCampo : String, nuovoStato : boolean) : boolean
+    + getTuttiICampiCategoria(cat : Categoria) : List<Campo>
+    + salvaDati() : void
+    + getDati() : DatiSistema
+    + getConfigurazioneSistema() : ConfigurazioneSistema
+  }
+}
+
+package "it.unibs.ing.iniziative.storage (Persistence Layer)" #F3E8FF {
+  class DatiSistema {
+    - gestoreUtenti : GestoreUtenti
+    - configurazioneSistema : ConfigurazioneSistema
+    - categorie : List<Categoria>
+    --
+    + DatiSistema()
+    + checkInvariant() : boolean
+    + getGestoreUtenti() : GestoreUtenti
+    + getConfigurazioneSistema() : ConfigurazioneSistema
+    + getCategorie() : List<Categoria>
+    + esisteCategoria(nome : String) : boolean
+    + getCategoria(nome : String) : Categoria
+    + aggiungiCategoria(c : Categoria) : boolean
+    + rimuoviCategoria(nome : String) : boolean
+    + isNomeCampoGlobalePresente(nomeCampo : String) : boolean
+    + haCampoSpecificoInQualcheCategoria(nomeCampo : String) : boolean
+    + aggiungiCampoComune(campo : Campo) : boolean
+    + isNomeOccupato(categoria : Categoria, nomeCampo : String) : boolean
+    + isNomeCampoPresenteInCategoria(cat : Categoria, nomeCampo : String) : boolean
+    + getTuttiICampiCategoria(cat : Categoria) : List<Campo>
+  }
+
+  class GestorePersistenza {
+    - {static} FILE_DATI : String = "dati_sistema.dat"
+    --
+    + {static} salvaDati(dati : DatiSistema) : void
+    + {static} caricaDati() : DatiSistema
+  }
+}
+
+package "it.unibs.ing.iniziative.model (Domain Layer)" #F0FDF4 {
+  abstract class Utente {
+    # username : String
+    # password : String
+    --
+    + Utente(username : String, password : String)
+    + checkInvariant() : boolean
+    + getUsername() : String
+    + setUsername(username : String) : void
+    + checkPassword(pwd : String) : boolean
+    + setPassword(password : String) : void
+  }
+
+  class Configuratore {
+    - usaCredenzialiPredefinite : boolean
+    --
+    + Configuratore(username : String, password : String, predefinito : boolean)
+    + isUsaCredenzialiPredefinite() : boolean
+    + setUsaCredenzialiPredefinite(val : boolean) : void
+  }
+
+  class GestoreUtenti {
+    + {static} DEFAULT_CONFIG_USER : String = "config"
+    + {static} DEFAULT_CONFIG_PASS : String = "config"
+    - utenti : Map<String, Utente>
+    --
+    + GestoreUtenti()
+    + checkInvariant() : boolean
+    + esisteUsername(username : String) : boolean
+    + login(username : String, password : String) : Utente
+    + cambiaCredenziali(utente : Configuratore, nuovoUsr : String, nuovaPwd : String) : Configuratore
+  }
+
+  class ConfigurazioneSistema {
+    - campiBase : List<Campo>
+    - campiComuni : List<Campo>
+    - campiBaseImpostati : boolean
+    --
+    + ConfigurazioneSistema()
+    + checkInvariant() : boolean
+    + fissaCampiBase(campi : List<Campo>) : boolean
+    + inizializzaCampiBasePredefiniti() : boolean
+    + getCampiBase() : List<Campo>
+    + getCampiComuni() : List<Campo>
+    + isCampiBaseImpostati() : boolean
+    + haCampoBase(nome : String) : boolean
+    + haCampoComune(nome : String) : boolean
+    + getCampoComune(nome : String) : Campo
+    + aggiungiCampoComune(campo : Campo) : boolean
+    + rimuoviCampoComune(nome : String) : boolean
+  }
+
+  interface ValidatoreNomeCampo <<interface>> {
+    + isNomeOccupato(categoria : Categoria, nomeCampo : String) : boolean
+  }
+
+  class Categoria {
+    - nome : String
+    - descrizione : String
+    - campiSpecifici : List<Campo>
+    - validatoreEsterno : ValidatoreNomeCampo
+    --
+    + Categoria(nome : String, descrizione : String)
+    + checkInvariant() : boolean
+    + getNome() : String
+    + getDescrizione() : String
+    + getCampiSpecifici() : List<Campo>
+    + haCampoSpecifico(nome : String) : boolean
+    + getCampoSpecifico(nome : String) : Campo
+    + setValidatoreNomeCampo(v : ValidatoreNomeCampo) : void
+    + aggiungiCampoSpecifico(campo : Campo) : boolean
+    + rimuoviCampoSpecifico(nome : String) : boolean
+  }
+
+  class Campo {
+    - nome : String {final}
+    - descrizione : String
+    - obbligatorio : boolean
+    - tipo : TipoCampo {final}
+    - immutabile : boolean {final}
+    --
+    + Campo(nome : String, desc : String, obb : boolean, tipo : TipoCampo)
+    + Campo(nome : String, desc : String, obb : boolean, tipo : TipoCampo, immutabile : boolean)
+    + asImmutabile() : Campo
+    + checkInvariant() : boolean
+    + getNome() : String
+    + getDescrizione() : String
+    + isObbligatorio() : boolean
+    + getTipo() : TipoCampo
+    + isImmutabile() : boolean
+    + setDescrizione(desc : String) : void
+    + setObbligatorio(obb : boolean) : void
+    + toStringSenzaDescrizione() : String
+  }
+
+  enum TipoCampo <<enumeration>> {
+    STRINGA
+    INTERO
+    DATA
+    ORA
+    DECIMALE
+    BOOLEANO
+    --
+    - descrizione : String {final}
+    + getDescrizione() : String
+    + validaFormato(val : String) : boolean
+  }
+
+  enum RuoloCampoBase <<enumeration>> {
+    TITOLO
+    NUMERO_PARTECIPANTI
+    TERMINE_ISCRIZIONE
+    LUOGO
+    DATA
+    ORA
+    QUOTA_INDIVIDUALE
+    DATA_CONCLUSIVA
+    --
+    - etichetta : String {final}
+    - descrizione : String {final}
+    - tipo : TipoCampo {final}
+    + getEtichetta() : String
+    + getDescrizione() : String
+    + getTipo() : TipoCampo
+  }
+}
+
+' Relazioni Architetturali e di Dominio
+Main ..> GestorePersistenza : <<use>>
+Main ..> ConfigurazioneController : <<create>>
+Main ..> MenuConfiguratore : <<create>>
+Main ..> InputDati : <<use>>
+
+MenuConfiguratore "1" --> "1" ConfigurazioneController : controller
+MenuConfiguratore ..> MyMenu : <<use>>
+MenuConfiguratore ..> InputDati : <<use>>
+InputDati ..> TipoCampo : <<use>>
+
+ConfigurazioneController "1" --> "1" DatiSistema : dati
+ConfigurazioneController ..> GestorePersistenza : <<use>>
+
+GestorePersistenza ..> DatiSistema : serializza / deserializza
+DatiSistema ..|> ValidatoreNomeCampo
+DatiSistema "1" *-- "1" GestoreUtenti : gestoreUtenti
+DatiSistema "1" *-- "1" ConfigurazioneSistema : configurazioneSistema
+DatiSistema "1" *-- "0..*" Categoria : categorie
+
+Utente <|-- Configuratore
+GestoreUtenti "1" *-- "1..*" Utente : utenti
+
+ConfigurazioneSistema "1" *-- "0..8" Campo : campiBase {immutabili}
+ConfigurazioneSistema "1" *-- "0..*" Campo : campiComuni
+ConfigurazioneSistema ..> RuoloCampoBase : <<use>>
+
+Categoria "1" *-- "0..*" Campo : campiSpecifici
+Categoria "0..*" --> "0..1" ValidatoreNomeCampo : validatoreEsterno
+
+Campo "*" --> "1" TipoCampo : tipo
+RuoloCampoBase "*" --> "1" TipoCampo : tipo
+
+@enduml

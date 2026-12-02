@@ -39,7 +39,9 @@ public class Main {
         ConfigurazioneController controller = new ConfigurazioneController(dati);
 
         // Controllo automatico delle scadenze e rimozione proposte da bacheca al primo avvio
-        controller.aggiornaStatiEScadenze(LocalDate.now());
+        if (controller.aggiornaStatiEScadenze(LocalDate.now())) {
+            salvaDati(controller);
+        }
 
         boolean terminaApplicazione = false;
         String[] vociIngresso = {
@@ -50,7 +52,9 @@ public class Main {
 
         while (!terminaApplicazione) {
             // Aggiorna stati ad ogni iterazione del menu principale
-            controller.aggiornaStatiEScadenze(LocalDate.now());
+            if (controller.aggiornaStatiEScadenze(LocalDate.now())) {
+                salvaDati(controller);
+            }
 
             int scelta = menuPrincipale.scegli();
             switch (scelta) {
@@ -110,9 +114,9 @@ public class Main {
 
             MenuConfiguratore menuConfig = new MenuConfiguratore(controller, config);
 
-            // Al primo avvio dell'applicazione il configuratore compila gli 8 campi base (fondamenta V1)
+            // Al primo avvio dell'applicazione vengono caricati automaticamente gli 8 campi base (fondamenta V1)
             if (!controller.isCampiBaseFissati()) {
-                menuConfig.eseguiImpostazioneManualeCampiBase();
+                menuConfig.eseguiCaricamentoCampiBaseAutomatico();
             }
 
             // Apertura Back-end Configuratore (V4)

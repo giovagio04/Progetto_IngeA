@@ -3,14 +3,9 @@ package it.unibs.ing.iniziative.ui;
 import it.unibs.ing.iniziative.controller.ConfigurazioneController;
 import it.unibs.ing.iniziative.model.Campo;
 import it.unibs.ing.iniziative.model.Categoria;
-import it.unibs.ing.iniziative.model.RuoloCampoBase;
 import it.unibs.ing.iniziative.model.TipoCampo;
 import it.unibs.ing.iniziative.storage.DatiSistema;
 
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -40,122 +35,40 @@ public class MenuConfiguratore {
     }
 
     /**
-     * Procedura guidata di primo avvio: il configuratore compila gli 8 campi base previsti
-     * dalla specifica, verificando rigorosamente il formato di ciascun tipo di dato (stringa,
-     * intero, data gg/mm/aaaa, ora hh:mm, decimale) e la congruenza logica tra le date.
-     * In caso di formato o vincolo non valido, il sistema segnala l'errore e permette all'utente di riprovare.
-     * Al termine l'elenco viene fissato e salvato in modo persistente e non sarà più modificabile.
+     * Procedura di primo avvio: carica automaticamente gli 8 campi base obbligatori previsti
+     * dalla specifica (Titolo, Numero di partecipanti, Termine ultimo di iscrizione, Luogo,
+     * Data, Ora, Quota individuale, Data conclusiva) e li fissa in modo immutabile e persistente,
+     * mostrando all'utente la conferma e il riepilogo.
      */
-    public void eseguiImpostazioneManualeCampiBase() {
+    public void eseguiCaricamentoCampiBaseAutomatico() {
         System.out.println("\n=======================================================");
         System.out.println("   CONFIGURAZIONE INIZIALE DEI CAMPI BASE (PRIMO AVVIO) ");
         System.out.println("=======================================================");
-        System.out.println("Al primo avvio il configuratore compila gli 8 campi base obbligatori");
+        System.out.println("Al primo avvio vengono caricati automaticamente gli 8 campi base obbligatori");
         System.out.println("e condivisi da tutte le categorie previsti dalla specifica.");
-        System.out.println("Attenzione: una volta fissati, i campi base saranno IMMUTABILI per sempre.\n");
+        //System.out.println("Attenzione: una volta fissati, i campi base saranno IMMUTABILI per sempre.\n");
 
-        List<Campo> campi = new ArrayList<>();
-        DateTimeFormatter df = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-        DateTimeFormatter tf = DateTimeFormatter.ofPattern("HH:mm");
-
-        // 1. TITOLO (Stringa)
-        System.out.println("[1/8] Campo base: " + RuoloCampoBase.TITOLO.getEtichetta());
-        System.out.println("Significato: " + RuoloCampoBase.TITOLO.getDescrizione());
-        System.out.println("Tipo di dato: " + RuoloCampoBase.TITOLO.getTipo());
-        String titolo = InputDati.leggiStringaNonVuota("Inserisci Titolo: ").trim();
-        campi.add(new Campo(RuoloCampoBase.TITOLO.getEtichetta(), RuoloCampoBase.TITOLO.getDescrizione(), true, TipoCampo.STRINGA, titolo));
-        System.out.println("-> Campo base 'Titolo' registrato: " + titolo);
-
-        // 2. NUMERO DI PARTECIPANTI (Intero > 0)
-        System.out.println("\n[2/8] Campo base: " + RuoloCampoBase.NUMERO_PARTECIPANTI.getEtichetta());
-        System.out.println("Significato: " + RuoloCampoBase.NUMERO_PARTECIPANTI.getDescrizione());
-        System.out.println("Tipo di dato: " + RuoloCampoBase.NUMERO_PARTECIPANTI.getTipo());
-        int numPartecipanti = InputDati.leggiInteroPositivo("Inserisci Numero di partecipanti (Intero > 0): ");
-        campi.add(new Campo(RuoloCampoBase.NUMERO_PARTECIPANTI.getEtichetta(), RuoloCampoBase.NUMERO_PARTECIPANTI.getDescrizione(), true, TipoCampo.INTERO, String.valueOf(numPartecipanti)));
-        System.out.println("-> Campo base 'Numero di partecipanti' registrato: " + numPartecipanti);
-
-        // 3. TERMINE ULTIMO DI ISCRIZIONE (Data gg/mm/aaaa)
-        System.out.println("\n[3/8] Campo base: " + RuoloCampoBase.TERMINE_ISCRIZIONE.getEtichetta());
-        System.out.println("Significato: " + RuoloCampoBase.TERMINE_ISCRIZIONE.getDescrizione());
-        System.out.println("Tipo di dato: " + RuoloCampoBase.TERMINE_ISCRIZIONE.getTipo());
-        LocalDate termineIscrizione = InputDati.leggiData("Inserisci Termine ultimo di iscrizione (gg/mm/aaaa): ");
-        String termineStr = termineIscrizione.format(df);
-        campi.add(new Campo(RuoloCampoBase.TERMINE_ISCRIZIONE.getEtichetta(), RuoloCampoBase.TERMINE_ISCRIZIONE.getDescrizione(), true, TipoCampo.DATA, termineStr));
-        System.out.println("-> Campo base 'Termine ultimo di iscrizione' registrato: " + termineStr);
-
-        // 4. LUOGO (Stringa)
-        System.out.println("\n[4/8] Campo base: " + RuoloCampoBase.LUOGO.getEtichetta());
-        System.out.println("Significato: " + RuoloCampoBase.LUOGO.getDescrizione());
-        System.out.println("Tipo di dato: " + RuoloCampoBase.LUOGO.getTipo());
-        String luogo = InputDati.leggiStringaNonVuota("Inserisci Luogo: ").trim();
-        campi.add(new Campo(RuoloCampoBase.LUOGO.getEtichetta(), RuoloCampoBase.LUOGO.getDescrizione(), true, TipoCampo.STRINGA, luogo));
-        System.out.println("-> Campo base 'Luogo' registrato: " + luogo);
-
-        // 5. DATA (Data gg/mm/aaaa, successiva di almeno 2 giorni rispetto a termine iscrizione)
-        System.out.println("\n[5/8] Campo base: " + RuoloCampoBase.DATA.getEtichetta());
-        System.out.println("Significato: " + RuoloCampoBase.DATA.getDescrizione());
-        System.out.println("Tipo di dato: " + RuoloCampoBase.DATA.getTipo());
-        LocalDate dataInizio;
-        while (true) {
-            dataInizio = InputDati.leggiData("Inserisci Data (gg/mm/aaaa): ");
-            if (dataInizio.isAfter(termineIscrizione.plusDays(1))) {
-                break;
-            }
-            System.out.println("Attenzione: la data deve essere successiva di almeno due giorni rispetto al termine ultimo di iscrizione (" + termineStr + "). Riprova.");
-        }
-        String dataStr = dataInizio.format(df);
-        campi.add(new Campo(RuoloCampoBase.DATA.getEtichetta(), RuoloCampoBase.DATA.getDescrizione(), true, TipoCampo.DATA, dataStr));
-        System.out.println("-> Campo base 'Data' registrato: " + dataStr);
-
-        // 6. ORA (Ora hh:mm)
-        System.out.println("\n[6/8] Campo base: " + RuoloCampoBase.ORA.getEtichetta());
-        System.out.println("Significato: " + RuoloCampoBase.ORA.getDescrizione());
-        System.out.println("Tipo di dato: " + RuoloCampoBase.ORA.getTipo());
-        LocalTime ora = InputDati.leggiOra("Inserisci Ora (hh:mm): ");
-        String oraStr = ora.format(tf);
-        campi.add(new Campo(RuoloCampoBase.ORA.getEtichetta(), RuoloCampoBase.ORA.getDescrizione(), true, TipoCampo.ORA, oraStr));
-        System.out.println("-> Campo base 'Ora' registrato: " + oraStr);
-
-        // 7. QUOTA INDIVIDUALE (Decimale >= 0)
-        System.out.println("\n[7/8] Campo base: " + RuoloCampoBase.QUOTA_INDIVIDUALE.getEtichetta());
-        System.out.println("Significato: " + RuoloCampoBase.QUOTA_INDIVIDUALE.getDescrizione());
-        System.out.println("Tipo di dato: " + RuoloCampoBase.QUOTA_INDIVIDUALE.getTipo());
-        double quota = InputDati.leggiDoubleNonNegativo("Inserisci Quota individuale (es. 10.50 o 0): ");
-        String quotaStr = String.format(java.util.Locale.US, "%.2f", quota);
-        campi.add(new Campo(RuoloCampoBase.QUOTA_INDIVIDUALE.getEtichetta(), RuoloCampoBase.QUOTA_INDIVIDUALE.getDescrizione(), true, TipoCampo.DECIMALE, quotaStr));
-        System.out.println("-> Campo base 'Quota individuale' registrato: " + quotaStr);
-
-        // 8. DATA CONCLUSIVA (Data gg/mm/aaaa, >= Data)
-        System.out.println("\n[8/8] Campo base: " + RuoloCampoBase.DATA_CONCLUSIVA.getEtichetta());
-        System.out.println("Significato: " + RuoloCampoBase.DATA_CONCLUSIVA.getDescrizione());
-        System.out.println("Tipo di dato: " + RuoloCampoBase.DATA_CONCLUSIVA.getTipo());
-        LocalDate dataConclusiva;
-        while (true) {
-            dataConclusiva = InputDati.leggiData("Inserisci Data conclusiva (gg/mm/aaaa): ");
-            if (!dataConclusiva.isBefore(dataInizio)) {
-                break;
-            }
-            System.out.println("Attenzione: la data conclusiva non può precedere cronologicamente la data di inizio (" + dataStr + "). Riprova.");
-        }
-        String dataConcStr = dataConclusiva.format(df);
-        campi.add(new Campo(RuoloCampoBase.DATA_CONCLUSIVA.getEtichetta(), RuoloCampoBase.DATA_CONCLUSIVA.getDescrizione(), true, TipoCampo.DATA, dataConcStr));
-        System.out.println("-> Campo base 'Data conclusiva' registrato: " + dataConcStr);
-
-        System.out.println("\n--- RIEPILOGO DEI CAMPI BASE COMPILATI ---");
-        for (int i = 0; i < campi.size(); i++) {
-            System.out.println((i + 1) + ". " + campi.get(i));
-        }
-
-        if (controller.fissaCampiBase(campi)) {
+        boolean ok = controller.inizializzaCampiBasePredefiniti();
+        if (ok) {
             try {
                 controller.salvaDati();
-                System.out.println("\nCampi base fissati e salvati in modo persistente con successo!\n");
+                System.out.println("Campi base caricati e salvati in modo persistente con successo!\n");
             } catch (Exception e) {
-                System.out.println("\nAttenzione: errore nel salvataggio dei campi base: " + e.getMessage());
+                System.out.println("Attenzione: errore nel salvataggio dei campi base: " + e.getMessage());
             }
         } else {
-            System.out.println("\nErrore durante il fissaggio dei campi base.");
+            System.out.println("Campi base già fissati in precedenza.\n");
         }
+
+        System.out.println("ELENCO DEI CAMPI BASE PREDEFINITI FISSATI:");
+        List<Campo> base = controller.getCampiBase();
+        for (int i = 0; i < base.size(); i++) {
+            Campo c = base.get(i);
+            System.out.println(" [" + (i + 1) + "/8] Campo base: " + c.getNome());
+            System.out.println("       Significato: " + c.getDescrizione());
+            System.out.println("       Tipo di dato: " + c.getTipo().getDescrizione() + " | Obbligatorio: " + (c.isObbligatorio() ? "Sì" : "No"));
+        }
+        System.out.println("-------------------------------------------------------\n");
     }
 
     public void esegui() {
@@ -197,7 +110,7 @@ public class MenuConfiguratore {
         System.out.println("Nota: I campi base sono fissati al primo avvio e non modificabili.");
         List<Campo> base = controller.getCampiBase();
         for (int i = 0; i < base.size(); i++) {
-            System.out.println((i + 1) + ". " + base.get(i).toString());
+            System.out.println((i + 1) + ". " + base.get(i).toStringSenzaDescrizione());
         }
     }
 
@@ -271,6 +184,10 @@ public class MenuConfiguratore {
             System.out.println("Errore: Il nome '" + nome + "' è già utilizzato come campo specifico in una categoria esistente.");
             return;
         }
+        if (controller.esisteCategoria(nome)) {
+            System.out.println("Errore: Il nome '" + nome + "' coincide con il nome di una categoria già esistente.");
+            return;
+        }
 
         String desc = InputDati.leggiStringa("Descrizione o nota (opzionale): ");
         TipoCampo tipo = InputDati.scegliTipoCampo();
@@ -292,7 +209,11 @@ public class MenuConfiguratore {
             return;
         }
         elencaCampiComuni();
-        String nome = InputDati.leggiStringaNonVuota("Nome del campo comune da rimuovere: ");
+        int sc = InputDati.leggiIntero("Seleziona il numero del campo comune da rimuovere [1-" + comuni.size() + ", 0 per annullare]: ", 0, comuni.size());
+        if (sc == 0) {
+            return;
+        }
+        String nome = comuni.get(sc - 1).getNome();
         if (controller.rimuoviCampoComune(nome)) {
             salvaStatoPersistente();
             System.out.println("Campo comune '" + nome + "' rimosso con successo.");
@@ -309,19 +230,19 @@ public class MenuConfiguratore {
             return;
         }
         elencaCampiComuni();
-        String nome = InputDati.leggiStringaNonVuota("Nome del campo da modificare: ");
-        Campo campo = controller.getCampoComune(nome);
-        if (campo != null) {
-            System.out.println("Stato attuale: " + (campo.isObbligatorio() ? "Obbligatorio" : "Facoltativo"));
-            boolean nuovoStato = InputDati.yesOrNo("Nuovo stato: Deve essere obbligatorio?");
-            if (controller.modificaObbligatorietaCampoComune(nome, nuovoStato)) {
-                salvaStatoPersistente();
-                System.out.println("Obbligatorietà del campo '" + campo.getNome() + "' aggiornata a: " + (nuovoStato ? "Obbligatorio" : "Facoltativo"));
-            } else {
-                System.out.println("Errore durante la modifica dell'obbligatorietà.");
-            }
+        int sc = InputDati.leggiIntero("Seleziona il numero del campo comune da modificare [1-" + comuni.size() + ", 0 per annullare]: ", 0, comuni.size());
+        if (sc == 0) {
+            return;
+        }
+        Campo campo = comuni.get(sc - 1);
+        String nome = campo.getNome();
+        System.out.println("Stato attuale: " + (campo.isObbligatorio() ? "Obbligatorio" : "Facoltativo"));
+        boolean nuovoStato = InputDati.yesOrNo("Nuovo stato: Deve essere obbligatorio?");
+        if (controller.modificaObbligatorietaCampoComune(nome, nuovoStato)) {
+            salvaStatoPersistente();
+            System.out.println("Obbligatorietà del campo '" + campo.getNome() + "' aggiornata a: " + (nuovoStato ? "Obbligatorio" : "Facoltativo"));
         } else {
-            System.out.println("Campo comune non trovato.");
+            System.out.println("Errore durante la modifica dell'obbligatorietà.");
         }
     }
 
@@ -389,6 +310,10 @@ public class MenuConfiguratore {
             System.out.println("Attenzione: esiste già una categoria con il nome '" + nome + "'.");
             return;
         }
+        if (controller.haCampoBase(nome) || controller.haCampoComune(nome) || controller.haCampoSpecificoInQualcheCategoria(nome)) {
+            System.out.println("Attenzione: il nome '" + nome + "' è già utilizzato da un campo (base, comune o specifico). Ogni nome deve essere univoco.");
+            return;
+        }
 
         String desc = InputDati.leggiStringa("Descrizione della categoria (opzionale): ");
         Categoria nuovaCat = new Categoria(nome, desc);
@@ -425,11 +350,11 @@ public class MenuConfiguratore {
             return;
         }
         elencaCategorie();
-        String nome = InputDati.leggiStringaNonVuota("Nome della categoria da rimuovere: ");
-        if (!controller.esisteCategoria(nome)) {
-            System.out.println("Categoria '" + nome + "' non trovata.");
+        int sc = InputDati.leggiIntero("Seleziona il numero della categoria da rimuovere [1-" + cats.size() + ", 0 per annullare]: ", 0, cats.size());
+        if (sc == 0) {
             return;
         }
+        String nome = cats.get(sc - 1).getNome();
 
         boolean conferma = InputDati.yesOrNo("Sei sicuro di voler rimuovere la categoria '" + nome + 
                 "' e tutti i suoi campi specifici?");
@@ -453,12 +378,12 @@ public class MenuConfiguratore {
             return;
         }
         elencaCategorie();
-        String catNome = InputDati.leggiStringaNonVuota("Nome della categoria a cui aggiungere il campo: ");
-        Categoria cat = controller.getCategoria(catNome);
-        if (cat == null) {
-            System.out.println("Categoria '" + catNome + "' non trovata.");
+        int sc = InputDati.leggiIntero("Seleziona il numero della categoria a cui aggiungere il campo [1-" + cats.size() + ", 0 per annullare]: ", 0, cats.size());
+        if (sc == 0) {
             return;
         }
+        Categoria cat = cats.get(sc - 1);
+        String catNome = cat.getNome();
 
         String nomeCampo = InputDati.leggiStringaNonVuota("Nome del campo specifico: ");
         if (controller.isNomeCampoPresenteInCategoria(cat, nomeCampo)) {
@@ -486,12 +411,12 @@ public class MenuConfiguratore {
             return;
         }
         elencaCategorie();
-        String catNome = InputDati.leggiStringaNonVuota("Nome della categoria: ");
-        Categoria cat = controller.getCategoria(catNome);
-        if (cat == null) {
-            System.out.println("Categoria non trovata.");
+        int scCat = InputDati.leggiIntero("Seleziona il numero della categoria [1-" + cats.size() + ", 0 per annullare]: ", 0, cats.size());
+        if (scCat == 0) {
             return;
         }
+        Categoria cat = cats.get(scCat - 1);
+        String catNome = cat.getNome();
 
         List<Campo> specifici = cat.getCampiSpecifici();
         if (specifici.isEmpty()) {
@@ -500,11 +425,15 @@ public class MenuConfiguratore {
         }
 
         System.out.println("Campi specifici presenti in '" + cat.getNome() + "':");
-        for (Campo c : specifici) {
-            System.out.println("- " + c.toString());
+        for (int i = 0; i < specifici.size(); i++) {
+            System.out.println((i + 1) + ". " + specifici.get(i).toString());
         }
 
-        String nomeCampo = InputDati.leggiStringaNonVuota("Nome del campo specifico da rimuovere: ");
+        int scCampo = InputDati.leggiIntero("Seleziona il numero del campo specifico da rimuovere [1-" + specifici.size() + ", 0 per annullare]: ", 0, specifici.size());
+        if (scCampo == 0) {
+            return;
+        }
+        String nomeCampo = specifici.get(scCampo - 1).getNome();
         if (controller.rimuoviCampoSpecifico(catNome, nomeCampo)) {
             salvaStatoPersistente();
             System.out.println("Campo specifico '" + nomeCampo + "' rimosso con successo dalla categoria '" + cat.getNome() + "'.");
@@ -521,12 +450,12 @@ public class MenuConfiguratore {
             return;
         }
         elencaCategorie();
-        String catNome = InputDati.leggiStringaNonVuota("Nome della categoria: ");
-        Categoria cat = controller.getCategoria(catNome);
-        if (cat == null) {
-            System.out.println("Categoria non trovata.");
+        int scCat = InputDati.leggiIntero("Seleziona il numero della categoria [1-" + cats.size() + ", 0 per annullare]: ", 0, cats.size());
+        if (scCat == 0) {
             return;
         }
+        Categoria cat = cats.get(scCat - 1);
+        String catNome = cat.getNome();
 
         List<Campo> specifici = cat.getCampiSpecifici();
         if (specifici.isEmpty()) {
@@ -535,23 +464,23 @@ public class MenuConfiguratore {
         }
 
         System.out.println("Campi specifici di '" + cat.getNome() + "':");
-        for (Campo c : specifici) {
-            System.out.println("- " + c.toString());
+        for (int i = 0; i < specifici.size(); i++) {
+            System.out.println((i + 1) + ". " + specifici.get(i).toString());
         }
 
-        String nomeCampo = InputDati.leggiStringaNonVuota("Nome del campo specifico da modificare: ");
-        Campo campo = cat.getCampoSpecifico(nomeCampo);
-        if (campo != null) {
-            System.out.println("Stato attuale: " + (campo.isObbligatorio() ? "Obbligatorio" : "Facoltativo"));
-            boolean nuovoStato = InputDati.yesOrNo("Nuovo stato: Deve essere obbligatorio?");
-            if (controller.modificaObbligatorietaCampoSpecifico(catNome, nomeCampo, nuovoStato)) {
-                salvaStatoPersistente();
-                System.out.println("Obbligatorietà del campo '" + campo.getNome() + "' aggiornata a: " + (nuovoStato ? "Obbligatorio" : "Facoltativo"));
-            } else {
-                System.out.println("Errore durante la modifica dell'obbligatorietà.");
-            }
+        int scCampo = InputDati.leggiIntero("Seleziona il numero del campo specifico da modificare [1-" + specifici.size() + ", 0 per annullare]: ", 0, specifici.size());
+        if (scCampo == 0) {
+            return;
+        }
+        Campo campo = specifici.get(scCampo - 1);
+        String nomeCampo = campo.getNome();
+        System.out.println("Stato attuale: " + (campo.isObbligatorio() ? "Obbligatorio" : "Facoltativo"));
+        boolean nuovoStato = InputDati.yesOrNo("Nuovo stato: Deve essere obbligatorio?");
+        if (controller.modificaObbligatorietaCampoSpecifico(catNome, nomeCampo, nuovoStato)) {
+            salvaStatoPersistente();
+            System.out.println("Obbligatorietà del campo '" + campo.getNome() + "' aggiornata a: " + (nuovoStato ? "Obbligatorio" : "Facoltativo"));
         } else {
-            System.out.println("Campo specifico non trovato.");
+            System.out.println("Errore durante la modifica dell'obbligatorietà.");
         }
     }
 

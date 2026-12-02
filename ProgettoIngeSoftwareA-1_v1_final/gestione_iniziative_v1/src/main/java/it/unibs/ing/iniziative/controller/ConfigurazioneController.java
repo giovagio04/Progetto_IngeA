@@ -71,6 +71,14 @@ public class ConfigurazioneController {
     }
 
     /**
+     * Inizializza e fissa automaticamente gli 8 campi base obbligatori stabiliti dalla specifica.
+     * @return true se fissati con successo, false se già impostati in precedenza
+     */
+    public boolean inizializzaCampiBasePredefiniti() {
+        return dati.getConfigurazioneSistema().inizializzaCampiBasePredefiniti();
+    }
+
+    /**
      * Restituisce la vista immutabile dei campi base.
      */
     public List<Campo> getCampiBase() {
@@ -103,17 +111,17 @@ public class ConfigurazioneController {
 
     /**
      * Aggiunge un nuovo campo comune verificando l'assenza di collisioni
-     * con campi base, altri campi comuni o campi specifici di categorie esistenti.
+     * con campi base, altri campi comuni, campi specifici o nomi di categorie esistenti.
      */
     public boolean aggiungiCampoComune(String nome, String descrizione, boolean obbligatorio, TipoCampo tipo) {
         if (nome == null || nome.trim().isEmpty() || tipo == null) {
             return false;
         }
-        if (haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome)) {
+        if (haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome) || esisteCategoria(nome)) {
             return false;
         }
         Campo nuovo = new Campo(nome, descrizione, obbligatorio, tipo);
-        return dati.getConfigurazioneSistema().aggiungiCampoComune(nuovo);
+        return dati.aggiungiCampoComune(nuovo);
     }
 
     /**
@@ -150,10 +158,12 @@ public class ConfigurazioneController {
     }
 
     /**
-     * Crea e aggiunge una nuova categoria (inizialmente vuota).
+     * Crea e aggiunge una nuova categoria (inizialmente vuota), verificando
+     * che il nome sia univoco rispetto ad altre categorie e a tutti i campi.
      */
     public boolean creaCategoria(String nome, String descrizione) {
-        if (nome == null || nome.trim().isEmpty() || esisteCategoria(nome)) {
+        if (nome == null || nome.trim().isEmpty() || esisteCategoria(nome)
+                || haCampoBase(nome) || haCampoComune(nome) || haCampoSpecificoInQualcheCategoria(nome)) {
             return false;
         }
         Categoria c = new Categoria(nome, descrizione);

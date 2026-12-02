@@ -1,0 +1,373 @@
+@startuml Classi_Globale_V5
+set namespaceSeparator none
+top to bottom direction
+scale max 3600 width
+scale max 3600 height
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName "Segoe UI"
+skinparam defaultFontSize 11
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+skinparam nodesep 26
+skinparam ranksep 38
+skinparam padding 2
+
+skinparam package {
+  BackgroundColor #F8FAFC
+  BorderColor #334155
+  FontColor #0F172A
+  FontStyle bold
+}
+
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #334155
+  HeaderBackgroundColor #E2E8F0
+  FontColor #0F172A
+  ArrowColor #334155
+}
+
+package "it.unibs.ing.iniziative" #EFF6FF {
+  class Main {
+    + {static} main(args : String[]) : void
+    - {static} effettuaLogin(ctrl : ConfigurazioneController) : void
+    - {static} registraNuovoFruitore(ctrl : ConfigurazioneController) : void
+    - {static} salvaDati(ctrl : ConfigurazioneController) : void
+  }
+}
+
+package "it.unibs.ing.iniziative.ui (Presentation Layer)" #F0F9FF {
+  class MenuConfiguratore {
+    - controller : ConfigurazioneController {final}
+    - autore : Configuratore {final}
+    --
+    + eseguiCaricamentoCampiBaseAutomatico() : void
+    + esegui() : void
+    - menuGestioneStruttura() : void
+    - creaNuovaProposta() : void
+    - gestisciProposteSessione() : void
+    - visualizzaBachecaInterattiva() : void
+    - visualizzaConfigurazioneCompleta() : void
+    - visualizzaArchivioInterattivo() : void
+    - ritiraPropostaForzaMaggiore() : void
+    - importaDatiBatch() : void
+  }
+
+  class MenuFruitore {
+    - controller : ConfigurazioneController {final}
+    - fruitore : Fruitore {final}
+    --
+    + esegui() : void
+    - visualizzaBacheca() : void
+    - aderisciAProposta() : void
+    - disdiciIscrizione() : void
+    - visualizzaMieIscrizioni() : void
+    - gestisciSpazioPersonale() : void
+  }
+
+  class InputDati {
+    + {static} FORMATTER_DATA : DateTimeFormatter
+    + {static} FORMATTER_ORA : DateTimeFormatter
+    --
+    + {static} leggiStringaNonVuota(msg : String) : String
+    + {static} leggiData(msg : String) : LocalDate
+    + {static} leggiOra(msg : String) : LocalTime
+    + {static} leggiValorePerCampo(campo : Campo) : Object
+    + {static} yesOrNo(msg : String) : boolean
+  }
+
+  class MyMenu {
+    - menu : it.kibo.fp.lib.Menu {final}
+    --
+    + MyMenu(titolo : String, voci : String[])
+    + scegli() : int
+  }
+}
+
+package "it.unibs.ing.iniziative.controller (Application Layer)" #FEFCE8 {
+  class ConfigurazioneController {
+    - dati : DatiSistema {final}
+    - proposteValideInSessione : List<Proposta> {final}
+    --
+    + checkInvariant() : boolean
+    + login(usr : String, pwd : String) : Utente
+    + registraNuovoConfiguratore(corr : Configuratore, usr : String, pwd : String) : Configuratore
+    + registraFruitore(usr : String, pwd : String) : Fruitore
+    + inizializzaCampiBasePredefiniti() : boolean
+    + aggiungiCampoComune(nome : String, desc : String, obb : boolean, tipo : TipoCampo) : boolean
+    + aggiungiCategoria(cat : Categoria) : boolean
+    + svuotaProposteInSessione() : void
+    + validaERegistraPropostaInSessione(p : Proposta, dataRif : LocalDate) : List<String>
+    + pubblicaPropostaInBacheca(p : Proposta, dataPubb : LocalDate) : boolean
+    + aggiornaStatiEScadenze(dataOggi : LocalDate) : boolean
+    + iscriviFruitoreAProposta(p : Proposta, usr : String, data : LocalDate) : String
+    + disdiciIscrizioneFruitore(p : Proposta, usr : String, data : LocalDate) : String
+    + getProposteRitirabili(dataRif : LocalDate) : List<Proposta>
+    + ritiraProposta(p : Proposta, dataRitiro : LocalDate, motivo : String) : boolean
+    + rimuoviNotificaFruitore(f : Fruitore, idNotifica : int) : boolean
+    + importaDaFileBatch(file : File, autore : Configuratore, dataRif : LocalDate) : EsitoImportazione
+    + salvaDati() : void
+  }
+}
+
+package "it.unibs.ing.iniziative.batch (Batch Import Layer)" #FFF7ED {
+  class GestoreImportBatch {
+    - dati : DatiSistema {final}
+    - configuratore : Configuratore {final}
+    --
+    + GestoreImportBatch(dati : DatiSistema, cfg : Configuratore)
+    + checkInvariant() : boolean
+    + importaDaFile(file : File, dataRiferimento : LocalDate) : EsitoImportazione
+  }
+
+  class EsitoImportazione {
+    - campiComuniImportati : int
+    - categorieImportate : int
+    - campiSpecificiImportati : int
+    - proposteValideCreate : int
+    - propostePubblicateInBacheca : int
+    - nuoveProposteValide : List<Proposta>
+    - errori : List<String>
+    - avvisi : List<String>
+    --
+    + checkInvariant() : boolean
+    + getNuoveProposteValide() : List<Proposta>
+    + haErrori() : boolean
+    + stampaReport() : void
+  }
+}
+
+package "it.unibs.ing.iniziative.storage (Persistence Layer)" #F3E8FF {
+  class DatiSistema {
+    - gestoreUtenti : GestoreUtenti
+    - configurazioneSistema : ConfigurazioneSistema
+    - categorie : List<Categoria>
+    - bacheca : Bacheca
+    - archivioProposte : ArchivioProposte
+    --
+    + checkInvariant() : boolean
+    + aggiornaStatiEScadenze(dataOggi : LocalDate) : boolean
+    + ritiraProposta(p : Proposta, dataRitiro : LocalDate, motivo : String) : boolean
+    + isNomeOccupato(categoria : Categoria, nomeCampo : String) : boolean
+  }
+
+  class GestorePersistenza {
+    - {static} FILE_DATI : String = "dati_sistema.dat"
+    --
+    + {static} salvaDati(dati : DatiSistema) : void
+    + {static} caricaDati() : DatiSistema
+  }
+}
+
+package "it.unibs.ing.iniziative.model (Domain Layer)" #F0FDF4 {
+  abstract class Utente {
+    # username : String
+    # password : String
+    + checkInvariant() : boolean
+    + getUsername() : String
+    + checkPassword(pwd : String) : boolean
+  }
+
+  class Configuratore {
+    - usaCredenzialiPredefinite : boolean
+    + isUsaCredenzialiPredefinite() : boolean
+  }
+
+  class Fruitore {
+    - spazioPersonale : SpazioPersonale
+    + checkInvariant() : boolean
+    + getSpazioPersonale() : SpazioPersonale
+  }
+
+  class SpazioPersonale {
+    - notifiche : List<Notifica>
+    - contatoreId : int
+    + checkInvariant() : boolean
+    + aggiungiNotifica(testo : String, data : LocalDate) : void
+    + rimuoviNotifica(id : int) : boolean
+  }
+
+  class Notifica {
+    - id : int
+    - testo : String
+    - dataRicezione : LocalDate
+    + checkInvariant() : boolean
+  }
+
+  class GestoreUtenti {
+    + {static} DEFAULT_CONFIG_USER : String = "config"
+    - utenti : Map<String, Utente>
+    + checkInvariant() : boolean
+    + login(usr : String, pwd : String) : Utente
+    + registraFruitore(usr : String, pwd : String) : Fruitore
+    + cambiaCredenziali(u : Configuratore, usr : String, pwd : String) : Configuratore
+  }
+
+  class ConfigurazioneSistema {
+    - campiBase : List<Campo>
+    - campiComuni : List<Campo>
+    - campiBaseImpostati : boolean
+    + checkInvariant() : boolean
+    + inizializzaCampiBasePredefiniti() : boolean
+  }
+
+  interface ValidatoreNomeCampo <<interface>> {
+    + isNomeOccupato(categoria : Categoria, nomeCampo : String) : boolean
+  }
+
+  class Categoria {
+    - nome : String
+    - descrizione : String
+    - campiSpecifici : List<Campo>
+    - validatoreEsterno : ValidatoreNomeCampo
+    + checkInvariant() : boolean
+    + aggiungiCampoSpecifico(campo : Campo) : boolean
+  }
+
+  class Campo {
+    - nome : String {final}
+    - obbligatorio : boolean
+    - tipo : TipoCampo {final}
+    - immutabile : boolean {final}
+    + asImmutabile() : Campo
+    + checkInvariant() : boolean
+  }
+
+  enum TipoCampo <<enumeration>> {
+    STRINGA
+    INTERO
+    DATA
+    ORA
+    DECIMALE
+    BOOLEANO
+  }
+
+  enum RuoloCampoBase <<enumeration>> {
+    TITOLO .. DATA_CONCLUSIVA (8 ruoli)
+  }
+
+  class Bacheca {
+    - proposteAperte : List<Proposta>
+    + checkInvariant() : boolean
+    + aggiungiPropostaAperta(p : Proposta) : boolean
+    + rimuoviProposta(p : Proposta) : boolean
+  }
+
+  class ArchivioProposte {
+    - proposte : List<Proposta>
+    + checkInvariant() : boolean
+    + registraProposta(p : Proposta) : boolean
+    + getProposteRitirabili(dataRif : LocalDate) : List<Proposta>
+    + visualizzaArchivio() : void
+  }
+
+  class Proposta {
+    + {static} GIORNI_MINIMI_PREAVVISO : int = 2
+    - categoria : Categoria
+    - valori : Map<String, ValoreCampo>
+    - autore : Configuratore
+    - stato : StatoProposta
+    - dataPubblicazione : LocalDate
+    - usernameAderenti : List<String>
+    - cronologiaStati : List<TransizioneStato>
+    --
+    + checkInvariant() : boolean
+    + validaVincoli(dataRif : LocalDate, campiAttesi : List<Campo>) : List<String>
+    + pubblicaInBacheca(dataPubb : LocalDate) : boolean
+    + iscriviFruitore(usr : String, data : LocalDate) : String
+    + disdiciFruitore(usr : String, data : LocalDate) : String
+    + isRitirabile(dataRif : LocalDate) : boolean
+    + conferma(data : LocalDate) : boolean
+    + annulla(data : LocalDate) : boolean
+    + concludi(data : LocalDate) : boolean
+    + ritira(data : LocalDate) : boolean
+    + schedaPerFruitore() : String
+    + schedaDettagliata() : String
+  }
+
+  class ValoreCampo {
+    - campo : Campo {final, snapshot}
+    - valore : Object
+    + checkInvariant() : boolean
+    + getValoreFormattato() : String
+  }
+
+  enum StatoProposta <<enumeration>> {
+    INCOMPLETA
+    VALIDA
+    APERTA
+    CONFERMATA
+    ANNULLATA
+    CONCLUSA
+    RITIRATA
+  }
+
+  class TransizioneStato {
+    - stato : StatoProposta
+    - dataAssunzione : LocalDate
+    + checkInvariant() : boolean
+  }
+}
+
+Main ..> GestorePersistenza : <<use>>
+Main ..> ConfigurazioneController : <<create>>
+Main ..> MenuConfiguratore : <<create>>
+Main ..> MenuFruitore : <<create>>
+
+MenuConfiguratore "1" --> "1" ConfigurazioneController : controller
+MenuConfiguratore "0..*" --> "1" Configuratore : autore
+MenuConfiguratore ..> MyMenu : <<use>>
+MenuConfiguratore ..> InputDati : <<use>>
+MenuConfiguratore ..> EsitoImportazione : <<use>>
+
+MenuFruitore "1" --> "1" ConfigurazioneController : controller
+MenuFruitore "0..*" --> "1" Fruitore : fruitore
+MenuFruitore ..> MyMenu : <<use>>
+MenuFruitore ..> InputDati : <<use>>
+
+ConfigurazioneController "1" --> "1" DatiSistema : dati
+ConfigurazioneController "1" o-- "0..*" Proposta : proposteValideInSessione
+ConfigurazioneController ..> GestorePersistenza : <<use>>
+ConfigurazioneController ..> GestoreImportBatch : <<create>>
+ConfigurazioneController ..> EsitoImportazione : <<use>>
+
+GestoreImportBatch "1" --> "1" DatiSistema : dati
+GestoreImportBatch "1" --> "1" Configuratore : configuratore
+GestoreImportBatch ..> EsitoImportazione : <<create>>
+EsitoImportazione "1" o-- "0..*" Proposta : nuoveProposteValide
+
+GestorePersistenza ..> DatiSistema : serializza / deserializza
+DatiSistema ..|> ValidatoreNomeCampo
+DatiSistema "1" *-- "1" GestoreUtenti
+DatiSistema "1" *-- "1" ConfigurazioneSistema
+DatiSistema "1" *-- "0..*" Categoria
+DatiSistema "1" *-- "1" Bacheca
+DatiSistema "1" *-- "1" ArchivioProposte
+
+Utente <|-- Configuratore
+Utente <|-- Fruitore
+Fruitore "1" *-- "1" SpazioPersonale
+SpazioPersonale "1" *-- "0..*" Notifica
+GestoreUtenti "1" *-- "1..*" Utente
+
+ConfigurazioneSistema "1" *-- "0..8" Campo : campiBase
+ConfigurazioneSistema "1" *-- "0..*" Campo : campiComuni
+ConfigurazioneSistema ..> RuoloCampoBase : <<use>>
+
+Categoria "1" *-- "0..*" Campo : campiSpecifici
+Categoria "0..*" --> "0..1" ValidatoreNomeCampo
+Campo "*" --> "1" TipoCampo
+RuoloCampoBase "*" --> "1" TipoCampo
+
+Bacheca "1" o-- "0..*" Proposta
+ArchivioProposte "1" o-- "0..*" Proposta
+Proposta "*" --> "1" Categoria
+Proposta "*" --> "1" Configuratore
+Proposta "*" --> "1" StatoProposta
+Proposta "1" *-- "0..*" ValoreCampo
+ValoreCampo "*" *-- "1" Campo
+Proposta "1" *-- "0..*" TransizioneStato
+TransizioneStato "*" --> "1" StatoProposta
+
+@enduml

@@ -66,7 +66,7 @@ public class ConfigurazioneSistema implements Serializable {
         Set<String> nomiTutti = new HashSet<>();
         for (int i = 0; i < campiBase.size(); i++) {
             Campo c = campiBase.get(i);
-            if (c == null || !c.checkInvariant() || !c.isObbligatorio()
+            if (c == null || !c.checkInvariant() || !c.isObbligatorio() || !c.isImmutabile()
                     || c.getTipo() != RuoloCampoBase.values()[i].getTipo()) {
                 return false;
             }
@@ -95,15 +95,17 @@ public class ConfigurazioneSistema implements Serializable {
      * 
      * @param nuoviCampiBase gli 8 campi base
      * @return true se fissati con successo; false se già fissati o se l'elenco non è valido
-     * @pre nuoviCampiBase != null
+     * @post nuoviCampiBase == null ==> !result
      * @post result ==> isCampiBaseImpostati() && getCampiBase().size() == RuoloCampoBase.values().length
      * @post !result ==> lo stato non è cambiato
      */
     public synchronized boolean fissaCampiBase(List<Campo> nuoviCampiBase) {
+        assert checkInvariant() : "Invariante violato prima di fissaCampiBase";
         if (campiBaseImpostati || nuoviCampiBase == null || nuoviCampiBase.size() != RuoloCampoBase.values().length) {
             return false;
         }
         Set<String> nomiUnici = new HashSet<>();
+        List<Campo> copiaImmutabile = new ArrayList<>();
         for (int i = 0; i < nuoviCampiBase.size(); i++) {
             Campo c = nuoviCampiBase.get(i);
             if (c == null || !c.checkInvariant() || !c.isObbligatorio()
@@ -114,13 +116,33 @@ public class ConfigurazioneSistema implements Serializable {
             if (!nomiUnici.add(c.getNome().toLowerCase())) {
                 return false; // nomi duplicati
             }
+            copiaImmutabile.add(c.asImmutabile());
         }
-        campiBase.addAll(nuoviCampiBase);
+        campiBase.addAll(copiaImmutabile);
         campiBaseImpostati = true;
 
         assert campiBaseImpostati && campiBase.size() == RuoloCampoBase.values().length : "Postcondizione violata in fissaCampiBase";
         assert checkInvariant() : "Invariante violato dopo fissaCampiBase";
         return true;
+    }
+
+    /**
+     * Inizializza e fissa automaticamente gli 8 campi base obbligatori previsti dalla specifica
+     * (Titolo, Numero di partecipanti, Termine ultimo di iscrizione, Luogo, Data, Ora,
+     * Quota individuale, Data conclusiva) rendendoli immutabili per sempre.
+     * 
+     * @return true se l'inizializzazione ha avuto successo; false se i campi base erano già stati fissati
+     * @post result ==> isCampiBaseImpostati() && getCampiBase().size() == RuoloCampoBase.values().length
+     */
+    public synchronized boolean inizializzaCampiBasePredefiniti() {
+        if (campiBaseImpostati) {
+            return false;
+        }
+        List<Campo> predefiniti = new ArrayList<>();
+        for (RuoloCampoBase r : RuoloCampoBase.values()) {
+            predefiniti.add(new Campo(r.getEtichetta(), r.getDescrizione(), true, r.getTipo()));
+        }
+        return fissaCampiBase(predefiniti);
     }
 
     /**
